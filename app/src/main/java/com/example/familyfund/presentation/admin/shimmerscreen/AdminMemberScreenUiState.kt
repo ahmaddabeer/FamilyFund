@@ -1,7 +1,7 @@
 package com.example.familyfund.presentation.admin.shimmerscreen
 
-import com.example.familyfund.data.model.MemberModel
-import com.example.familyfund.data.model.PaymentRequestModel
+import com.example.familyfund.model.MemberModel
+import com.example.familyfund.model.PaymentRequestModel
 
 sealed interface AdminMemberScreenUiState {
 

@@ -1,7 +1,6 @@
 package com.example.familyfund.presentation.member.uistate
 
-import com.example.familyfund.data.model.MemberModel
-import java.lang.reflect.Member
+import com.example.familyfund.model.MemberModel
 
 sealed interface MemberProfileUiState{
 

@@ -1,6 +1,6 @@
 package com.example.familyfund.presentation.auth
 
-import com.example.familyfund.data.model.MemberModel
+import com.example.familyfund.model.MemberModel
 
 
 sealed interface LoginUIState {

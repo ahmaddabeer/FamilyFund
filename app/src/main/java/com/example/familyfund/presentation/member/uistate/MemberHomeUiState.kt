@@ -1,8 +1,7 @@
 package com.example.familyfund.presentation.member.uistate
 
-import com.example.familyfund.data.model.MemberModel
-import com.example.familyfund.data.model.PaymentRequestModel
-import java.lang.reflect.Member
+import com.example.familyfund.model.MemberModel
+import com.example.familyfund.model.PaymentRequestModel
 
 
 sealed interface MemberHomeUiState{
@@ -13,7 +12,7 @@ sealed interface MemberHomeUiState{
     data object Loading: MemberHomeUiState
 
     data class Sucess(
-        val member: MemberModel?,
+        val member: List<MemberModel>,
         val paymentList:List<PaymentRequestModel>
 
     ): MemberHomeUiState

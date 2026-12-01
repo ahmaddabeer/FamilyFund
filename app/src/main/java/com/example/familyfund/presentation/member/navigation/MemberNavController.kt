@@ -6,9 +6,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.familyfund.presentation.member.screen.MemberHomeScreen
 import com.example.familyfund.presentation.member.screen.MemberLoanScreen
-import com.example.familyfund.presentation.member.screen.MemberPaymentHistory
+import com.example.familyfund.presentation.member.screen.paymenthistoryscreen.MemberPaymentHistory
 import com.example.familyfund.presentation.member.screen.MemberProfileScreen
-import com.example.familyfund.presentation.member.screen.MemberSettingScreen
 
 @Composable
 fun MemberNavController(){

@@ -1,4 +1,4 @@
-package com.example.familyfund.data.model
+package com.example.familyfund.model
 
 data class MemberModel(
 

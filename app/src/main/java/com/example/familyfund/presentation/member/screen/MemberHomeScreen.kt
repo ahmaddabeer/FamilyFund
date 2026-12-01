@@ -98,7 +98,13 @@ fun MemberHomeScreen(controller: NavController) {
         is MemberHomeUiState.Sucess -> {
 
             val memberpaid = state.paymentList.filter { it.status == "Complete" }.count()
-            val memberpending = state.paymentList.filter { it.status == "Pending" }.count()
+            val memberpending = state.member.filter {member->
+
+                state.paymentList.none { paymentlist->
+
+                    paymentlist.memberId == member.memberId
+                }
+            }
 
 
 
@@ -145,7 +151,7 @@ fun MemberHomeScreen(controller: NavController) {
 
                     item {
 
-                        OverviewCard(memberpaid, memberpending)
+                        OverviewCard(memberpaid, memberpending.size)
 
                         Spacer(modifier = Modifier.height(18.dp))
 

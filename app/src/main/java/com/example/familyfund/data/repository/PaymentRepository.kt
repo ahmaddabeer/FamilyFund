@@ -2,7 +2,7 @@ package com.example.familyfund.data.repository
 
 import android.os.Build
 import androidx.annotation.RequiresApi
-import com.example.familyfund.data.model.PaymentRequestModel
+import com.example.familyfund.model.PaymentRequestModel
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase

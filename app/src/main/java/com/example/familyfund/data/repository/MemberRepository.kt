@@ -1,8 +1,7 @@
 package com.example.familyfund.data.repository
 
 import android.util.Log
-import com.example.familyfund.data.model.PaymentRequestModel
-import com.example.familyfund.data.model.MemberModel
+import com.example.familyfund.model.MemberModel
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase

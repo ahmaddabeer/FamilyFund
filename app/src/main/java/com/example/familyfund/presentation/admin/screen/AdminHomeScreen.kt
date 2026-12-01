@@ -44,7 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.familyfund.R
-import com.example.familyfund.data.model.PaymentRequestModel
+import com.example.familyfund.model.PaymentRequestModel
 import com.example.familyfund.presentation.admin.AdminHomeScreenUiState
 import com.example.familyfund.presentation.admin.component.AdminBottomNavigationBar
 import com.example.familyfund.presentation.admin.viewmodel.AdminViewModel

@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.familyfund.data.model.MemberModel
-import com.example.familyfund.data.model.PaymentRequestModel
+import com.example.familyfund.model.MemberModel
+import com.example.familyfund.model.PaymentRequestModel
 import com.example.familyfund.presentation.admin.component.AdminBottomNavigationBar
 import com.example.familyfund.presentation.admin.shimmerscreen.AdminMemberScreenUiState
 import com.example.familyfund.presentation.admin.viewmodel.AdminViewModel
@@ -54,7 +54,6 @@ import dev.seyfarth.tablericons.outlined.ArrowBadgeLeft
 import dev.seyfarth.tablericons.outlined.ArrowBadgeRight
 import dev.seyfarth.tablericons.outlined.CalendarCheck
 import dev.seyfarth.tablericons.outlined.ChevronRight
-import dev.seyfarth.tablericons.outlined.MoodSmileBeam
 import dev.seyfarth.tablericons.outlined.Search
 import dev.seyfarth.tablericons.outlined.UserPlus
 import java.util.Date

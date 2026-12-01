@@ -1,6 +1,5 @@
-package com.example.familyfund.presentation.member.screen
+package com.example.familyfund.presentation.member.screen.paymenthistoryscreen
 
-import android.graphics.Paint
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.*
@@ -16,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -147,19 +145,25 @@ fun MemberPaymentHistory(controller: NavController) {
                                         )
                                     }
 
+//
+//                                   val pending = state.memberList.filter {
+//
+//                                       state.allPaymentList.none{paymentList->
+//
+//                                           id == paymentList.memberId
+//                                       }
+//                                   }
 
-//                                    val allpaymentHistory = state.allPaymentList.filter { it.memberId == id }
-//
-//
-//                                    val pendingamt = (250*pendig)
+
                                     Column {
                                         Text(
                                             "Pending",
                                             color = Color.White.copy(alpha = 0.8f),
                                             style = MaterialTheme.typography.bodySmall
                                         )
+
 //                                        Text(
-//                                            "₹ $pendingamt",
+//                                            pending.toString() ,
 //                                            color = Color.White,
 //                                            fontFamily = BoldFont
 //                                        )

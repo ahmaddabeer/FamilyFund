@@ -2,12 +2,9 @@ package com.example.familyfund.presentation.member.viewmodel
 
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.familyfund.data.model.PaymentRequestModel
+import com.example.familyfund.model.PaymentRequestModel
 import com.example.familyfund.data.repository.MemberRepository
 import com.example.familyfund.data.repository.PaymentRepository
 import com.example.familyfund.presentation.member.uistate.MemberHomeUiState
@@ -21,7 +18,7 @@ import kotlinx.coroutines.launch
 class MemberViewModel : ViewModel() {
 
 
-    private var allPaymentList = listOf<PaymentRequestModel>()
+    //    private var allPaymentList = listOf<PaymentRequestModel>()
     private val paymentRepository = PaymentRepository()
     private val memberRepository = MemberRepository()
 
@@ -50,12 +47,26 @@ class MemberViewModel : ViewModel() {
             _memberProfileUiState.value = MemberProfileUiState.Loading
 
             try {
+
                 val member = memberRepository.getMemberById(memberId)
 
                 paymentRepository.getPaymentRequest(
                     onResult = { payments ->
 
-                        _memberHomeUiState.value = MemberHomeUiState.Sucess(member, payments)
+                        memberRepository.getMembers(
+                            onResult = { memberlist ->
+
+                                _memberHomeUiState.value =
+                                    MemberHomeUiState.Sucess(memberlist, payments)
+
+                            },
+                            onError = { error ->
+
+                                _memberHomeUiState.value = MemberHomeUiState.Error(
+                                    error.localizedMessage ?: "Member not found"
+                                )
+                            }
+                        )
 
 
                     },
@@ -173,24 +184,26 @@ class MemberViewModel : ViewModel() {
                 paymentRepository.getAllPaymentRequest(
                     onResult = { allpayments ->
 
-                        allPaymentList = allpayments
 
-                        paymentRepository.getPaymentRequest(
-                            onResult = { result ->
+                        memberRepository.getMembers(
+
+                            onResult = { memberList ->
 
 
                                 _memberPaymentHistoryUiState.value =
                                     MemberPaymentHistoryUiState.Success(
                                         memberbyid,
-                                        result,
-                                        allPaymentList
-                                    )
+                                        memberList,
+                                        allpayments,
+
+                                        )
                             },
                             onError = { error ->
 
                                 _memberPaymentHistoryUiState.value =
                                     MemberPaymentHistoryUiState.Error(
-                                        error.localizedMessage ?: "Somthing went wrong"
+                                        error.localizedMessage
+                                            ?: "Somthing went wrong in MemberList"
                                     )
                             }
                         )
@@ -199,10 +212,13 @@ class MemberViewModel : ViewModel() {
                     },
                     onError = { error ->
 
-                        _memberPaymentHistoryUiState.value = MemberPaymentHistoryUiState.Error(
-                            error.localizedMessage ?: "Failed to load payment list"
-                        )
+                        _memberPaymentHistoryUiState.value =
+                            MemberPaymentHistoryUiState.Error(
+                                error.localizedMessage ?: "Somthing went wrong"
+                            )
                     }
+
+
                 )
 
 

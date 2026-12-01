@@ -17,10 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.familyfund.data.model.PaymentRequestModel
+import com.example.familyfund.model.PaymentRequestModel
 import com.example.familyfund.presentation.admin.screen.PrimaryColor
 import com.example.familyfund.presentation.admin.screen.SurfaceColor
-import com.example.familyfund.presentation.member.uistate.MemberHomeUiState
 import com.example.familyfund.presentation.member.uistate.MemberNotifyPushUiState
 import com.example.familyfund.presentation.member.viewmodel.MemberViewModel
 
