@@ -1,6 +1,5 @@
 package com.example.familyfund.presentation.admin.screen
 
-import android.icu.text.SimpleDateFormat
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
@@ -8,26 +7,31 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,8 +41,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,55 +62,63 @@ import dev.seyfarth.tablericons.outlined.CalendarCheck
 import dev.seyfarth.tablericons.outlined.ChevronRight
 import dev.seyfarth.tablericons.outlined.Search
 import dev.seyfarth.tablericons.outlined.UserPlus
+import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private const val FILTER_ALL = "All"
+private const val FILTER_PAID = "Paid"
+private const val FILTER_PENDING = "Pending"
+private const val FILTER_LOAN = "Loan"
+
+private const val STATUS_COMPLETE = "Complete"
+
+private val filters = listOf(FILTER_ALL, FILTER_PAID, FILTER_PENDING, FILTER_LOAN)
+
+// =====================================================================
+// Admin Members Screen
+// =====================================================================
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminMembersScreen(controller: NavController) {
 
-    val viewmode: AdminViewModel = viewModel()
+    val viewmodel: AdminViewModel = viewModel()
+    val adminMemberUiState by viewmodel.adminMemberUiState.collectAsStateWithLifecycle()
 
-    val adminMemberUiState by viewmode.adminMemberUiState.collectAsStateWithLifecycle()
-
-
-    val availableMonths = viewmode.availableMonths
-
-    var index by remember { mutableStateOf(0) }
-
+    // Month navigation (Paid / Pending filter ke liye)
+    val availableMonths = viewmodel.availableMonths
     val lastMonth = availableMonths.lastIndex
+    var monthIndex by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
-
-        viewmode.getAvilableMoths()
-
-    }
-
-
-
-
-
-
-
-
-
-    LaunchedEffect(Unit) {
-        viewmode.getAllMember()
-    }
-
+    // Screen state
     var addMemberScreenActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("All") }
+    var selectedFilter by remember { mutableStateOf(FILTER_ALL) }
 
-    val filters = listOf("All", "Paid", "Pending", "Loan")
-
-    LaunchedEffect(viewmode.filterDate) {
-
-        viewmode.getMonthlyPaymentRecord()
+    // Screen khulte hi data load
+    LaunchedEffect(Unit) {
+        viewmodel.getAvilableMoths()
+        viewmodel.getAllMember()
     }
 
+    // Month badalte hi us mahine ki payments load
+    LaunchedEffect(viewmodel.filterDate) {
+        viewmodel.getMonthlyPaymentRecord()
+    }
+
+    // Selected month ka naam, jaise "2026-12"
+    val monthTitle = remember(viewmodel.filterDate) {
+        SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date(viewmodel.filterDate))
+    }
+
+    val query = searchQuery.trim()
+
     Scaffold(
+
+        containerColor = BackgroundColor,
+
         topBar = {
             TopAppBar(
                 title = {
@@ -138,97 +152,33 @@ fun AdminMembersScreen(controller: NavController) {
                 }
             )
         },
+
         bottomBar = {
             AdminBottomNavigationBar(controller)
         }
+
     ) { innerPadding ->
 
         LazyColumn(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = 16.dp,
-                vertical = 12.dp
-            ),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
-            // Total Members
+            // 1. Total members
             item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            SurfaceColor,
-                            RoundedCornerShape(16.dp)
-                        )
-                        .padding(16.dp)
-                ) {
-                    Text(
-                        text = "TOTAL MEMBERS",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SecondaryTextColor,
-                        fontFamily = MediumFont
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-
-                        when (val state = adminMemberUiState) {
-
-                            is AdminMemberScreenUiState.Loading -> {
-
-                                Box(
-                                    modifier = Modifier
-                                        .height(30.dp)
-                                        .width(150.dp)
-                                        .shimmerEffect()
-                                )
-                            }
-
-                            is AdminMemberScreenUiState.Success -> {
-
-                                Text(
-                                    text = state.member.size.toString(),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontFamily = BoldFont,
-                                    color = HeadingColor
-                                )
-
-                                Text(
-                                    text = "Registered members",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = SecondaryTextColor,
-                                    modifier = Modifier.padding(bottom = 5.dp)
-                                )
-                            }
-
-                            is AdminMemberScreenUiState.Error -> {
-
-
-                            }
-
-                        }
-
-
-                    }
-                }
+                TotalMembersCard(state = adminMemberUiState)
             }
 
-            // Search
+            // 2. Search
             item {
-                androidx.compose.material3.OutlinedTextField(
+                OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text("Search by name or phone")
-                    },
+                    placeholder = { Text("Search by name or phone") },
                     leadingIcon = {
                         Icon(
                             imageVector = TablerIcons.Outlined.Search,
@@ -240,13 +190,11 @@ fun AdminMembersScreen(controller: NavController) {
                 )
             }
 
-            // Filters
+            // 3. Filter chips
             item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     filters.forEach { filter ->
-                        androidx.compose.material3.FilterChip(
+                        FilterChip(
                             selected = selectedFilter == filter,
                             onClick = { selectedFilter = filter },
                             label = { Text(filter) },
@@ -256,386 +204,118 @@ fun AdminMembersScreen(controller: NavController) {
                 }
             }
 
-
-
+            // 4. List (filter ke hisaab se)
             when (selectedFilter) {
 
-                "All" -> {
+                // ---------------- ALL ----------------
+                FILTER_ALL -> {
 
-                    // Member List Heading
+                    item { SectionTitle("Member List") }
+
+                    memberStateContent(adminMemberUiState) { state ->
+
+                        val list = state.member.filter { it.matches(query) }
+
+                        when {
+
+                            state.member.isEmpty() -> item {
+                                AddMemberEmptyState(onAddClick = { addMemberScreenActive = true })
+                            }
+
+                            list.isEmpty() -> messageItem("No member found")
+
+                            else -> items(items = list) { member ->
+                                CardAllMember(member)
+                            }
+                        }
+                    }
+                }
+
+                // ---------------- PAID ----------------
+                FILTER_PAID -> {
+
                     item {
-                        Text(
-                            text = "Member List",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontFamily = BoldFont,
-                            color = HeadingColor
+                        MonthSwitcher(
+                            title = monthTitle,
+                            canGoOlder = monthIndex < lastMonth,
+                            canGoNewer = monthIndex > 0,
+                            onOlder = {
+                                monthIndex++
+                                viewmodel.onFilterDateChange(availableMonths[monthIndex].toLong())
+                            },
+                            onNewer = {
+                                monthIndex--
+                                viewmodel.onFilterDateChange(availableMonths[monthIndex].toLong())
+                            }
                         )
                     }
-                    when (val state = adminMemberUiState) {
 
-                        is AdminMemberScreenUiState.Loading -> {
+                    memberStateContent(adminMemberUiState) { state ->
 
-                            items(10) {
+                        val paid = state.monthlyPayment
+                            .filter { it.status == STATUS_COMPLETE }
+                            .filter { it.memberName.matchesQuery(query) }
 
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(80.dp)
-                                        .shimmerEffect()
+                        if (paid.isEmpty()) {
+                            messageItem("No Activity")
+                        } else {
+                            items(items = paid) { payment ->
+                                CardMontlyPayment(
+                                    paymentlist = payment,
+                                    icon = TablerIcons.Outlined.CalendarCheck
                                 )
-
-                            }
-
-
-                        }
-
-                        is AdminMemberScreenUiState.Success -> {
-
-                            if (viewmode.memberModelList.isNotEmpty()) {
-
-                                items(
-                                    items = state.member,
-                                ) { member ->
-
-                                    CardAllMember(member, {})
-                                }
-                            } else {
-
-                                item {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(200.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-
-
-                                        TextButton(onClick = {addMemberScreenActive = true},
-                                            shape = RoundedCornerShape(12.dp),
-                                            colors = ButtonDefaults.buttonColors(
-
-                                                containerColor = PrimaryColor,
-                                                contentColor = Color.White
-                                            )
-                                            ) {
-                                            Text("Add Member", fontFamily = MediumFont)
-
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        is AdminMemberScreenUiState.Error -> {
-
-                            item {
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(100.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-
-                                    Text(state.message)
-                                }
                             }
                         }
                     }
-
-
                 }
 
+                // ---------------- PENDING ----------------
+                FILTER_PENDING -> {
 
-                "Paid" -> {
-
-                    // Member List Heading
                     item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-
-
-                            IconButton(onClick = {
-
-                                if (index < lastMonth) {
-
-                                    index++
-
-                                    viewmode.onFilterDateChange(availableMonths[index].toLong())
-                                }
-
-
-                            }) {
-                                Icon(
-                                    imageVector = TablerIcons.Outlined.ArrowBadgeLeft,
-                                    contentDescription = "Arrow Left",
-                                    tint = PrimaryColor
-                                )
+                        MonthSwitcher(
+                            title = monthTitle,
+                            canGoOlder = monthIndex < lastMonth,
+                            canGoNewer = monthIndex > 0,
+                            onOlder = {
+                                monthIndex++
+                                viewmodel.onFilterDateChange(availableMonths[monthIndex].toLong())
+                            },
+                            onNewer = {
+                                monthIndex--
+                                viewmodel.onFilterDateChange(availableMonths[monthIndex].toLong())
                             }
-
-
-                            Text(
-                                text = "${
-                                    SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(
-                                        Date(viewmode.filterDate)
-                                    )
-                                }",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontFamily = BoldFont,
-                                color = HeadingColor
-                            )
-
-                            IconButton(onClick = {
-
-                                if (index > 0) {
-
-                                    index--
-
-                                    viewmode.onFilterDateChange(availableMonths[index].toLong())
-                                }
-
-
-                            }) {
-                                Icon(
-                                    imageVector = TablerIcons.Outlined.ArrowBadgeRight,
-                                    contentDescription = "Arrow Right",
-                                    tint = PrimaryColor
-                                )
-                            }
-
-
-                        }
+                        )
                     }
 
-                    when (val state = adminMemberUiState) {
+                    memberStateContent(adminMemberUiState) { state ->
 
-                        is AdminMemberScreenUiState.Loading -> {
-
-                            items(10) {
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(80.dp)
-                                        .shimmerEffect()
-                                )
-
+                        // Jinki is mahine koi payment entry hi nahi hai
+                        val pending = state.member
+                            .filter { member ->
+                                state.monthlyPayment.none { it.memberId == member.memberId }
                             }
+                            .filter { it.matches(query) }
 
-                        }
-
-                        is AdminMemberScreenUiState.Success -> {
-
-
-                            val paid = state.monthlyPayment.filter { it.status == "Complete" }
-                            if (paid.isNotEmpty()) {
-
-                                items(
-
-                                    items = paid
-                                ) { paymentlist ->
-
-                                    CardMontlyPayment(
-                                        paymentlist,
-                                        {},
-                                        TablerIcons.Outlined.CalendarCheck
-                                    )
-                                }
-                            } else {
-
-                                item {
-
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(200.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-
-
-                                        Text(
-                                            "No Activity",
-                                            fontFamily = BoldFont,
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = SecondaryTextColor
-                                        )
-
-                                    }
-                                }
-                            }
-                        }
-
-                        is AdminMemberScreenUiState.Error -> {
-
-                            item {
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(150.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-
-                                    Text(state.message)
-                                }
+                        if (pending.isEmpty()) {
+                            messageItem("No Pending Payment")
+                        } else {
+                            items(items = pending) { member ->
+                                CardAllMember(member)
                             }
                         }
                     }
-
-
                 }
 
-                "Pending" -> {
+                // ---------------- LOAN ----------------
+                FILTER_LOAN -> {
 
-                    // Member List Heading
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                    item { SectionTitle("Loans") }
 
-
-                            IconButton(onClick = {
-
-                                if (index < lastMonth) {
-
-                                    index++
-
-                                    viewmode.onFilterDateChange(availableMonths[index].toLong())
-                                }
-
-
-                            }) {
-                                Icon(
-                                    imageVector = TablerIcons.Outlined.ArrowBadgeLeft,
-                                    contentDescription = "Arrow Left",
-                                    tint = PrimaryColor
-                                )
-                            }
-
-
-                            Text(
-                                text = "${
-                                    SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(
-                                        Date(viewmode.filterDate)
-                                    )
-                                }",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontFamily = BoldFont,
-                                color = HeadingColor
-                            )
-
-                            IconButton(onClick = {
-
-                                if (index > 0) {
-
-                                    index--
-
-                                    viewmode.onFilterDateChange(availableMonths[index].toLong())
-                                }
-
-
-                            }) {
-                                Icon(
-                                    imageVector = TablerIcons.Outlined.ArrowBadgeRight,
-                                    contentDescription = "Arrow Right",
-                                    tint = PrimaryColor
-                                )
-                            }
-
-
-                        }
-                    }
-
-                    when (val state = adminMemberUiState) {
-
-                        is AdminMemberScreenUiState.Loading -> {
-
-                            items(10) {
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(80.dp)
-                                        .shimmerEffect()
-                                )
-
-                            }
-
-                        }
-
-                        is AdminMemberScreenUiState.Success -> {
-
-                            val pending = state.member.filter { member ->
-                                state.monthlyPayment.none { payment ->
-
-                                    payment.memberId == member.memberId
-                                }
-                            }
-
-                            if (pending.isNotEmpty()) {
-
-                                items(
-
-                                    items = pending
-                                ) { paymentlist ->
-
-                                    CardAllMember(paymentlist, {})
-                                }
-
-
-                            } else {
-
-                                item {
-
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(200.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-
-
-                                        Text(
-                                            "No Pending Payment",
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = SecondaryTextColor,
-                                            fontFamily = BoldFont
-                                        )
-
-
-                                    }
-                                }
-                            }
-
-
-                        }
-
-                        is AdminMemberScreenUiState.Error -> {
-
-                            item {
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(150.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-
-                                    Text(state.message)
-                                }
-                            }
-                        }
-                    }
-
-
+                    // TODO: loan members ki list yaha aayegi
+                    messageItem("Loan records coming soon")
                 }
             }
-
 
             item {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -646,99 +326,267 @@ fun AdminMembersScreen(controller: NavController) {
     if (addMemberScreenActive) {
         AdminAddMemberScreen(
             { addMemberScreenActive = false },
-            { viewmode.createMember() }
+            { viewmodel.createMember() }
         )
     }
 }
 
 
-@Composable
-private fun CardAllMember(
+// =====================================================================
+// List helpers (LazyColumn ke andar use hote hain)
+// =====================================================================
 
-    member: MemberModel,
-    onClick: () -> Unit = {},
+/** Loading / Error ek jagah handle. Success ka content caller deta hai. */
+private fun LazyListScope.memberStateContent(
+    state: AdminMemberScreenUiState,
+    onSuccess: LazyListScope.(AdminMemberScreenUiState.Success) -> Unit
+) {
+    when (state) {
+        is AdminMemberScreenUiState.Loading -> shimmerItems()
+        is AdminMemberScreenUiState.Success -> onSuccess(state)
+        is AdminMemberScreenUiState.Error -> messageItem(state.message, height = 120.dp)
+    }
+}
 
-    ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                Color.White,
-                RoundedCornerShape(14.dp)
-            )
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
 
+/** Loading ke time 10 shimmer rows. */
+private fun LazyListScope.shimmerItems(count: Int = 10) {
+    items(count) {
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .background(
-                    SurfaceColor,
-                    CircleShape
-                ),
+                .fillMaxWidth()
+                .height(80.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .shimmerEffect()
+        )
+    }
+}
+
+
+/** Beech me ek message (empty state / error). */
+private fun LazyListScope.messageItem(text: String, height: Dp = 200.dp) {
+    item {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = member.name
-                    .firstOrNull()
-                    ?.uppercase() ?: "?",
-                color = PrimaryColor,
+                text = text,
+                style = MaterialTheme.typography.titleMedium,
                 fontFamily = BoldFont,
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = member.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontFamily = BoldFont,
-                color = HeadingColor
-            )
-
-            Text(
-                text = member.phone,
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = MediumFont,
                 color = SecondaryTextColor
             )
         }
+    }
+}
 
-        IconButton(onClick = {}) {
 
+// =====================================================================
+// Search helpers
+// =====================================================================
+
+private fun String.matchesQuery(query: String): Boolean {
+    return query.isBlank() || contains(query, ignoreCase = true)
+}
+
+private fun MemberModel.matches(query: String): Boolean {
+    return name.matchesQuery(query) || phone.matchesQuery(query)
+}
+
+
+// =====================================================================
+// UI pieces
+// =====================================================================
+
+@Composable
+private fun SectionTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        fontFamily = BoldFont,
+        color = HeadingColor
+    )
+}
+
+
+@Composable
+private fun TotalMembersCard(state: AdminMemberScreenUiState) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(SurfaceColor)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+
+        Text(
+            text = "TOTAL MEMBERS",
+            style = MaterialTheme.typography.labelMedium,
+            color = SecondaryTextColor,
+            fontFamily = MediumFont
+        )
+
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+
+            when (state) {
+
+                is AdminMemberScreenUiState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .height(30.dp)
+                            .width(150.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .shimmerEffect()
+                    )
+                }
+
+                is AdminMemberScreenUiState.Success -> {
+
+                    Text(
+                        text = state.member.size.toString(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontFamily = BoldFont,
+                        color = HeadingColor
+                    )
+
+                    Text(
+                        text = "Registered members",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryTextColor,
+                        modifier = Modifier.padding(bottom = 5.dp)
+                    )
+                }
+
+                is AdminMemberScreenUiState.Error -> Unit
+            }
+        }
+    }
+}
+
+
+/** Paid / Pending ke upar: < 2026-12 > */
+@Composable
+private fun MonthSwitcher(
+    title: String,
+    canGoOlder: Boolean,
+    canGoNewer: Boolean,
+    onOlder: () -> Unit,
+    onNewer: () -> Unit
+) {
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+
+        IconButton(onClick = onOlder, enabled = canGoOlder) {
             Icon(
-                imageVector = TablerIcons.Outlined.ChevronRight,
-                contentDescription = "View Details",
-                tint = PrimaryColor,
-                modifier = Modifier.size(18.dp)
+                imageVector = TablerIcons.Outlined.ArrowBadgeLeft,
+                contentDescription = "Previous month",
+                tint = if (canGoOlder) PrimaryColor else SecondaryTextColor.copy(alpha = 0.5f)
+            )
+        }
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontFamily = BoldFont,
+            color = HeadingColor
+        )
+
+        IconButton(onClick = onNewer, enabled = canGoNewer) {
+            Icon(
+                imageVector = TablerIcons.Outlined.ArrowBadgeRight,
+                contentDescription = "Next month",
+                tint = if (canGoNewer) PrimaryColor else SecondaryTextColor.copy(alpha = 0.5f)
             )
         }
     }
+}
+
+
+/** Ek bhi member na ho to. */
+@Composable
+private fun AddMemberEmptyState(onAddClick: () -> Unit) {
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Button(
+            onClick = onAddClick,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PrimaryColor,
+                contentColor = Color.White
+            )
+        ) {
+            Text("Add Member", fontFamily = MediumFont)
+        }
+    }
+}
+
+
+// =====================================================================
+// Rows
+// =====================================================================
+
+@Composable
+private fun CardAllMember(
+    member: MemberModel,
+    onClick: () -> Unit = {}
+) {
+    PersonRow(
+        name = member.name,
+        subtitle = member.phone,
+        icon = TablerIcons.Outlined.ChevronRight,
+        iconTint = PrimaryColor,
+        onClick = onClick
+    )
 }
 
 
 @Composable
 private fun CardMontlyPayment(
-
     paymentlist: PaymentRequestModel,
     onClick: () -> Unit = {},
     icon: ImageVector
-
 ) {
+    PersonRow(
+        name = paymentlist.memberName,
+        subtitle = paymentlist.status,
+        icon = icon,
+        iconTint = GreenColor,
+        onClick = onClick
+    )
+}
+
+
+/** Dono rows ka same layout: gol avatar + naam + chhoti line + aage icon. */
+@Composable
+private fun PersonRow(
+    name: String,
+    subtitle: String,
+    icon: ImageVector,
+    iconTint: Color,
+    onClick: () -> Unit
+) {
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Color.White,
-                RoundedCornerShape(14.dp)
-            )
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White)
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -747,16 +595,12 @@ private fun CardMontlyPayment(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .background(
-                    SurfaceColor,
-                    CircleShape
-                ),
+                .clip(CircleShape)
+                .background(SurfaceColor),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = paymentlist.memberName
-                    .firstOrNull()
-                    ?.uppercase() ?: "?",
+                text = name.firstOrNull()?.uppercase() ?: "?",
                 color = PrimaryColor,
                 fontFamily = BoldFont,
                 style = MaterialTheme.typography.titleMedium
@@ -770,31 +614,25 @@ private fun CardMontlyPayment(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = paymentlist.memberName,
+                text = name,
                 style = MaterialTheme.typography.titleSmall,
                 fontFamily = BoldFont,
                 color = HeadingColor
             )
 
             Text(
-                text = paymentlist.status,
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = MediumFont,
                 color = SecondaryTextColor
             )
         }
 
-        IconButton(onClick = {}) {
-
-            Icon(
-                imageVector = icon,
-                contentDescription = "View Details",
-                tint = GreenColor,
-                modifier = Modifier.size(18.dp)
-
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = "View Details",
+            tint = iconTint,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
-
-

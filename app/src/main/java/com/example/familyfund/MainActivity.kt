@@ -5,18 +5,17 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.familyfund.common.ApplicationViewModel
+import com.example.familyfund.common.FullScreenLoading
+import com.example.familyfund.common.NoInternetScreen
+import com.example.familyfund.common.isNetworkAvailable
+import com.example.familyfund.common.rememberIsOnline
 import com.example.familyfund.data.local.UserPreferences
 import com.example.familyfund.presentation.admin.navigation.AdminNavController
 import com.example.familyfund.presentation.auth.LoginScreen
@@ -24,94 +23,93 @@ import com.example.familyfund.presentation.auth.LoginUIState
 import com.example.familyfund.presentation.member.navigation.MemberNavController
 import com.example.familyfund.presentation.theme.FamilyFundTheme
 
+// Admin ka ID. Is ID se login hone par Admin screens khulti hain, baaki sab Member.
+private const val ADMIN_ID = "-1-FQ5dEOJBNOVi8JpFr"
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
 
+    override fun onCreate(savedInstanceState: Bundle?) {
 
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
 
             val context = LocalContext.current
 
             val viewmodel: ApplicationViewModel = viewModel()
-
-
-
-
             val loginUIState by viewmodel.loginuistate.collectAsStateWithLifecycle()
 
             val userPreferences = remember { UserPreferences(context.applicationContext) }
-
             val member by userPreferences.userSession.collectAsStateWithLifecycle(initialValue = null)
 
+            // Live internet status
+            val isOnline = rememberIsOnline()
 
-            var isLogin = member?.login
-            var id = member?.id
-
-
-
-
-
+            val id = member?.id
 
             FamilyFundTheme {
 
-                when{
+                when {
 
-                    member == null ->{
+                    // 1. Sabse pehle internet check
+                    !isOnline.value -> {
 
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center){
+                        NoInternetScreen(
+                            onRetry = {
+                                val online = isNetworkAvailable(context)
+                                isOnline.value = online
 
-                            CircularProgressIndicator()
-
-                        }
+                                if (!online) {
+                                    Toast.makeText(
+                                        context,
+                                        "Still no internet connection",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        )
                     }
 
-                    member?.login == true ->{
+                    // 2. Saved session padh rahe hain (already login hai ya nahi)
+                    member == null -> {
 
+                        FullScreenLoading(
+                            title = "Logging you in...",
+                            subtitle = "Fetching your data, please wait"
+                        )
+                    }
 
-                        if(id == "-1-FQ5dEOJBNOVi8JpFr"){
+                    // 3. Already login: Admin ya Member
+                    member?.login == true -> {
 
-                           AdminNavController()
-                        }else {
+                        if (id == ADMIN_ID) {
+                            AdminNavController()
+                        } else {
                             MemberNavController()
-
-
-
                         }
-
-
-
                     }
 
-                    else ->{
+                    // 4. Login nahi hai: Login flow
+                    else -> {
 
                         when (val state = loginUIState) {
 
                             is LoginUIState.Idle -> {
-
                                 LoginScreen(viewmodel)
                             }
 
                             is LoginUIState.Loading -> {
 
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-
-                                    CircularProgressIndicator()
-
-
-
-                                }
-
-
+                                FullScreenLoading(
+                                    title = "Signing you in...",
+                                    subtitle = "Verifying your details"
+                                )
                             }
 
                             is LoginUIState.Sucess -> {
 
+                                // Session save + welcome message (ek hi baar)
                                 LaunchedEffect(state.id.memberId) {
 
                                     userPreferences.saveUserSession(
@@ -120,50 +118,41 @@ class MainActivity : ComponentActivity() {
                                         state.id.name
                                     )
 
-
+                                    Toast.makeText(
+                                        context,
+                                        "Welcome ${state.id.name}",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
 
-
-                                Toast.makeText(context, "Welcome ${state.id.name}", Toast.LENGTH_SHORT).show()
-
-
-                                if(state.id.memberId == "-1-FQ5dEOJBNOVi8JpFr"){
-
+                                if (state.id.memberId == ADMIN_ID) {
                                     AdminNavController()
-                                }else {
+                                } else {
                                     MemberNavController()
-
                                 }
-
-
                             }
 
                             is LoginUIState.Empty -> {
 
                                 LoginScreen(viewmodel)
-                                Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
 
+                                LaunchedEffect(state) {
+                                    Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
+                                }
                             }
 
                             is LoginUIState.Error -> {
 
                                 LoginScreen(viewmodel)
-                                Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
 
-
+                                LaunchedEffect(state) {
+                                    Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
+                                }
                             }
-
-
                         }
-
                     }
-
-
                 }
-
             }
-
         }
     }
 }
-

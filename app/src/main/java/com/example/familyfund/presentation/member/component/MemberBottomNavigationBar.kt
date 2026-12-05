@@ -28,8 +28,8 @@ fun MemberBottomNavigationBar(controller: NavController) {
     val navigationItems = listOf(
 
         Item(TablerIcons.Outlined.Home, MemberRoute.MemberHomeScreen),
-        Item(TablerIcons.Outlined.History, MemberRoute.MemberPaymentHistory),
-        Item(TablerIcons.Outlined.MoneybagMinus, MemberRoute.MemberLoanRecordScreen),
+        Item(TablerIcons.Outlined.History, MemberRoute.MemberPaymentHistoryScreen),
+        Item(TablerIcons.Outlined.MoneybagMinus, MemberRoute.MemberLoanScreen),
         Item(TablerIcons.Outlined.User, MemberRoute.MemberProfileScreen)
 
     )

@@ -1,5 +1,6 @@
 package com.example.familyfund.presentation.member.component
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,12 +30,13 @@ import java.util.Locale
 
 @Composable
  fun TransactionCard(
-     state: PaymentRequestModel
+     state: PaymentRequestModel,
+     onClick:()-> Unit
  ) {
 
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color.White

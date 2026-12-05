@@ -1,246 +1,294 @@
 package com.example.familyfund.presentation.member.screen
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.familyfund.presentation.admin.screen.BackgroundColor
 import com.example.familyfund.presentation.shummer.shimmerEffect
 
 @OptIn(ExperimentalMaterial3Api::class)
-
 @Composable
 fun MemberHomeShimmerScreen() {
-
 
     Scaffold(
 
         containerColor = BackgroundColor,
 
         topBar = {
-
             TopAppBar(
-
                 title = {
-
-                    Box(
-                        modifier = Modifier
-                            .height(20.dp)
-                            .width(150.dp)
-                            .shimmerEffect()
-                    )
-
+                    ShimmerBox(width = 150.dp, height = 20.dp)
                 }
-
             )
+        }
 
-        },
-
-
-        ) { innerPadding ->
+    ) { innerPadding ->
 
         LazyColumn(
 
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
 
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
 
         ) {
 
-
+            // 1. Greeting: "Hello, name" + month
             item {
-                Spacer(modifier = Modifier.height(18.dp))
-
-                OverviewCard()
-            }
-
-            item {
-
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                TextButton(
-
-                    onClick = {
-
-                    },
-
-
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .shimmerEffect(),
-
-                    shape = RoundedCornerShape(16.dp),
-
-
-                    ) {
-
-
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Box(
-                    modifier = Modifier
-                        .height(20.dp)
-                        .width(150.dp)
-                        .shimmerEffect()
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-            }
-
-
-
-            item {
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-
-                    Box(
-                        modifier = Modifier
-                            .height(18.dp)
-                            .width(250.dp)
-                            .shimmerEffect()
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ShimmerBox(width = 200.dp, height = 26.dp)
+                    ShimmerBox(width = 110.dp, height = 14.dp)
                 }
             }
 
+            // 2. My Payment card
+            item {
+                MyPaymentShimmerCard()
+            }
 
+            // 3. Family Fund card
+            item {
+                FundOverviewShimmerCard()
+            }
+
+            // 4. Quick Action heading
+            item {
+                ShimmerBox(width = 120.dp, height = 20.dp)
+            }
+
+            // 5. Quick Action list card
+            item {
+                ActionListShimmerCard()
+            }
         }
-
-
     }
-
-
 }
+
 
 @Composable
-private fun OverviewCard() {
+private fun ShimmerCard(content: @Composable () -> Unit) {
+
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(200.dp)
-        , // Fixed height ke bajaye wrapContentHeight() bhi use kar sakte hain
-        shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow // Soft background card ke liye
-        ), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
+        content()
+    }
+}
+
+
+@Composable
+private fun MyPaymentShimmerCard() {
+
+    ShimmerCard {
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp)
-                ,
-            verticalArrangement = Arrangement.SpaceBetween // Content ko evenly distribute karne ke liye
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top Section: Title & Main Amount/Value
-            Column {
-                // Subtitle / Label placeholder
-                Box(
-                    modifier = Modifier
-                        .height(14.dp)
-                        .width(140.dp)
-                        .clip(RoundedCornerShape(8.dp)) // Rounded edges for smooth look
-                        .shimmerEffect()
-                )
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Main Big Value placeholder
-                Box(
-                    modifier = Modifier
-                        .height(28.dp)
-                        .width(190.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .shimmerEffect()
-                )
+            // Title + status chip
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShimmerBox(width = 110.dp, height = 18.dp)
+                ShimmerBox(width = 80.dp, height = 28.dp, shape = RoundedCornerShape(50))
             }
 
-            // Middle Divider (Ispar shimmer hatakar subtle alpha color rakhein)
-            HorizontalDivider(
+            // Helper text
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ShimmerBox(modifier = Modifier.fillMaxWidth(), height = 14.dp)
+                ShimmerBox(width = 180.dp, height = 14.dp)
+            }
+
+            // Pay Now button
+            ShimmerBox(
                 modifier = Modifier.fillMaxWidth(),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                height = 52.dp,
+                shape = RoundedCornerShape(14.dp)
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun FundOverviewShimmerCard() {
+
+    ShimmerCard {
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+
+            // "Family Fund" title
+            ShimmerBox(width = 110.dp, height = 18.dp)
+
+            // Balance label + amount
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ShimmerBox(width = 100.dp, height = 12.dp)
+                ShimmerBox(width = 170.dp, height = 28.dp, shape = RoundedCornerShape(10.dp))
+            }
+
+            HorizontalDivider(color = Color.Black.copy(alpha = 0.06f))
+
+            // "This month" + "X of Y paid"
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShimmerBox(width = 90.dp, height = 14.dp)
+                ShimmerBox(width = 80.dp, height = 14.dp)
+            }
+
+            // Progress bar
+            ShimmerBox(
+                modifier = Modifier.fillMaxWidth(),
+                height = 8.dp,
+                shape = RoundedCornerShape(50)
             )
 
-            // Bottom Section: Two Columns (Income/Expense ya Left/Right stats)
+            // Legend: Paid / Pending
             Row(
-                modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left Stat
-                Column {
-                    Box(
-                        modifier = Modifier
-                            .height(12.dp)
-                            .width(80.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .shimmerEffect()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .height(18.dp)
-                            .width(110.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .shimmerEffect()
-                    )
-                }
-
-                // Right Stat (Alignment ke liye End align bhi kar sakte hain)
-                Column(horizontalAlignment = Alignment.End) {
-                    Box(
-                        modifier = Modifier
-                            .height(12.dp)
-                            .width(80.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .shimmerEffect()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .height(18.dp)
-                            .width(110.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .shimmerEffect()
-                    )
-                }
+                LegendShimmer(textWidth = 55.dp)
+                LegendShimmer(textWidth = 75.dp)
             }
         }
     }
 }
 
 
+@Composable
+private fun LegendShimmer(textWidth: Dp) {
 
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        ShimmerBox(width = 8.dp, height = 8.dp, shape = CircleShape)
+        ShimmerBox(width = textWidth, height = 12.dp)
+    }
+}
+
+
+@Composable
+private fun ActionListShimmerCard() {
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+
+        ActionRowShimmer(titleWidth = 170.dp, subtitleWidth = 130.dp)
+
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            color = Color.Black.copy(alpha = 0.06f)
+        )
+
+        ActionRowShimmer(titleWidth = 190.dp, subtitleWidth = 110.dp)
+
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            color = Color.Black.copy(alpha = 0.06f)
+        )
+
+        ActionRowShimmer(titleWidth = 80.dp, subtitleWidth = 150.dp)
+    }
+}
+
+
+@Composable
+private fun ActionRowShimmer(titleWidth: Dp, subtitleWidth: Dp) {
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+
+        // Round icon
+        ShimmerBox(width = 42.dp, height = 42.dp, shape = CircleShape)
+
+        // Title + subtitle
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ShimmerBox(width = titleWidth, height = 14.dp)
+            ShimmerBox(width = subtitleWidth, height = 11.dp)
+        }
+
+        // Arrow
+        ShimmerBox(width = 10.dp, height = 16.dp)
+    }
+}
+
+
+
+@Composable
+private fun ShimmerBox(
+    modifier: Modifier = Modifier,
+    width: Dp? = null,
+    height: Dp,
+    shape: Shape = RoundedCornerShape(8.dp)
+) {
+
+    val sizeModifier = if (width != null) {
+        modifier
+            .width(width)
+            .height(height)
+    } else {
+        modifier.height(height)
+    }
+
+    Box(
+        modifier = sizeModifier
+            .clip(shape)
+            .shimmerEffect()
+    )
+}

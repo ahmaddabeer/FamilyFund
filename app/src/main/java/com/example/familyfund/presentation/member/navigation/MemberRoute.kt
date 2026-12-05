@@ -1,5 +1,6 @@
 package com.example.familyfund.presentation.member.navigation
 
+import com.example.familyfund.model.PaymentRequestModel
 import kotlinx.serialization.Serializable
 
 
@@ -17,7 +18,7 @@ sealed class MemberRoute {
 
 
     @Serializable
-    object MemberPaymentHistory: MemberRoute()
+    object MemberPaymentHistoryScreen: MemberRoute()
 
 
 
@@ -25,7 +26,7 @@ sealed class MemberRoute {
 
 
     @Serializable
-    object MemberLoanRecordScreen: MemberRoute()
+    object MemberLoanScreen: MemberRoute()
 
 
 
