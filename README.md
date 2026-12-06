@@ -75,11 +75,11 @@ Administrators have complete control over community contribution records, member
 
 | Admin Dashboard | Member Management |
 |:---:|:---:|
-| <img src="IMAGE_URL" width="300" height="667" alt="Admin Dashboard"/> | <img src="IMAGE_URL" width="300" height="667" alt="Member Management"/> |
+| <img src="https://github.com/user-attachments/assets/e6e4471d-9a3b-4fb0-a46b-8353f7992446" width="300" height="667" alt="Admin Dashboard"/> | <img src="IMAGE_URL" width="300" height="667" alt="Member Management"/> |
 
-| Payment Verification | Payment History |
+| Payment Verification | Member Payment History |
 |:---:|:---:|
-| <img src="IMAGE_URL" width="300" height="667" alt="Payment Verification"/> | <img src="IMAGE_URL" width="300" height="667" alt="Admin Payment History"/> |
+| <img src="https://github.com/user-attachments/assets/7ff74505-b20f-40b4-85b0-6c881cb353d5" width="300" height="667" alt="Payment Verification"/> | <img src="IMAGE_URL" width="300" height="667" alt="Member Payment History"/> |
 
 | Loan Management | Loan Details |
 |:---:|:---:|
