@@ -75,15 +75,15 @@ Administrators have complete control over community contribution records, member
 
 | Admin Dashboard | Member Management |
 |:---:|:---:|
-| <img src="https://github.com/user-attachments/assets/e6e4471d-9a3b-4fb0-a46b-8353f7992446" width="300" height="667" alt="Admin Dashboard"/> | <img src="IMAGE_URL" width="300" height="667" alt="Member Management"/> |
+| <img src="https://github.com/user-attachments/assets/e6e4471d-9a3b-4fb0-a46b-8353f7992446" width="300" height="667" alt="Admin Dashboard"/> | <img src="https://github.com/user-attachments/assets/906eb674-c99d-4787-b4f3-f249babe613c" width="300" height="667" alt="Member Management"/> |
 
-| Payment Verification | Member Payment History |
-|:---:|:---:|
-| <img src="https://github.com/user-attachments/assets/7ff74505-b20f-40b4-85b0-6c881cb353d5" width="300" height="667" alt="Payment Verification"/> | <img src="IMAGE_URL" width="300" height="667" alt="Member Payment History"/> |
 
-| Loan Management | Loan Details |
+
+| Loan Management | Payment Verification |
 |:---:|:---:|
-| <img src="IMAGE_URL" width="300" height="667" alt="Loan Management"/> | <img src="IMAGE_URL" width="300" height="667" alt="Loan Details"/> |
+| <img src="https://github.com/user-attachments/assets/050bc401-ae07-4e8e-89aa-6f2c5549faf6" width="300" height="667" alt="Payment Verification"/> | <img src="https://github.com/user-attachments/assets/f6debd25-ba58-486a-8886-95ee88be7ea2" width="300" height="667" alt="Member Payment History"/> |
+
+
 
 | Import & Export | Admin Profile |
 |:---:|:---:|
