@@ -52,7 +52,7 @@ import androidx.navigation.NavController
 import com.example.familyfund.model.MemberModel
 import com.example.familyfund.model.PaymentRequestModel
 import com.example.familyfund.presentation.admin.component.AdminBottomNavigationBar
-import com.example.familyfund.presentation.admin.shimmerscreen.AdminMemberScreenUiState
+import com.example.familyfund.presentation.admin.uistate.AdminMemberScreenUiState
 import com.example.familyfund.presentation.admin.viewmodel.AdminViewModel
 import com.example.familyfund.presentation.shummer.shimmerEffect
 import dev.seyfarth.tablericons.TablerIcons

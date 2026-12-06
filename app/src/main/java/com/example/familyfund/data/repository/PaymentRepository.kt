@@ -68,9 +68,11 @@ class PaymentRepository {
 
 
     @RequiresApi(Build.VERSION_CODES.O)
-    suspend fun updatePaymentRequestStatus(memberId: String) {
-
-
+    suspend fun updatePaymentRequestStatus(
+        memberId: String,
+        status: String,
+        message: String
+    ) {
         val currentMonth = YearMonth.now().toString()
 
         val snapshot = requestRef
@@ -82,13 +84,22 @@ class PaymentRepository {
 
         for (request in snapshot.children) {
 
-            request.ref
-                .child("status")
-                .setValue("Complete")
-                .await()
+            val updates = when (status) {
+                "Complete" -> mapOf(
+                    "status" to "Complete"
+                )
+
+                "Reject" -> mapOf(
+                    "status" to "Pending",
+                    "message" to message
+                )
+
+                else -> return
+            }
+
+            request.ref.updateChildren(updates).await()
         }
     }
-
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun getPaymentRequest(

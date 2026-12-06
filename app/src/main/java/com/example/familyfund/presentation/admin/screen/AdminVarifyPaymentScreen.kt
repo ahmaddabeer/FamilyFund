@@ -3,6 +3,7 @@ package com.example.familyfund.presentation.admin.screen
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,34 +21,50 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.familyfund.model.PaymentRequestModel
 import com.example.familyfund.presentation.admin.component.AdminBottomNavigationBar
 import com.example.familyfund.presentation.admin.viewmodel.AdminViewModel
+import kotlinx.coroutines.launch
 
 private const val STATUS_VERIFYING = "Verification in progress."
 
@@ -67,6 +84,9 @@ fun AdminVarifyPaymentScreen(controller: NavController) {
 
     val context = LocalContext.current
 
+    var message by remember { mutableStateOf("Payment Not Received.") }
+
+
     val viewmodel: AdminViewModel = viewModel()
     val paymentrequestList = viewmodel.paymentList
 
@@ -77,6 +97,7 @@ fun AdminVarifyPaymentScreen(controller: NavController) {
 
     // Jis payment ko "Yes" karna hai (confirm dialog ke liye)
     var paymentToVerify by remember { mutableStateOf<PaymentRequestModel?>(null) }
+    var paymentReject by remember { mutableStateOf<PaymentRequestModel?>(null) }
 
     // Sirf pending wali payments (ek hi baar filter)
     val pendingList = paymentrequestList.filter { it.status == STATUS_VERIFYING }
@@ -84,6 +105,9 @@ fun AdminVarifyPaymentScreen(controller: NavController) {
     Scaffold(
 
         containerColor = BackgroundColor,
+        snackbarHost = {
+
+        },
 
         topBar = {
             TopAppBar(
@@ -102,8 +126,9 @@ fun AdminVarifyPaymentScreen(controller: NavController) {
                             color = SecondaryTextColor
                         )
                     }
-                }
-            )
+                },
+
+                )
         },
 
         bottomBar = {
@@ -159,9 +184,9 @@ fun AdminVarifyPaymentScreen(controller: NavController) {
                     PaymentVerifyCard(
                         payment = payment,
                         onAccept = { paymentToVerify = payment },
-                        onReject = {
-                            // TODO: viewmodel me reject function banao aur yaha call karo
-                            Toast.makeText(context, "Reject coming soon", Toast.LENGTH_SHORT).show()
+                        onReject = {paymentReject = payment
+
+
                         }
                     )
                 }
@@ -195,7 +220,11 @@ fun AdminVarifyPaymentScreen(controller: NavController) {
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewmodel.updatePaymentRequestStatus(payment.memberId)
+                        viewmodel.updatePaymentRequestStatus(
+                            payment.memberId,
+                            "Complete",
+                            "Verified Successfully"
+                        )
                         paymentToVerify = null
                     }
                 ) {
@@ -208,6 +237,67 @@ fun AdminVarifyPaymentScreen(controller: NavController) {
                 }
             }
         )
+    }
+
+    // "No" Dabane par ek baar confirm or message bejna ha
+
+    paymentReject?.let { payment ->
+        AlertDialog(
+            onDismissRequest = { paymentReject = null },
+            title = {
+                Text(
+                    text = "Reject payment?",
+                    fontFamily = BoldFont,
+                    color = HeadingColor
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = "Mark ${payment.memberName}'s payment as Rejected.",
+                        fontFamily = MediumFont,
+                        color = SecondaryTextColor
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = message,
+                        onValueChange = { message = it },
+                        label = { Text("Enter Reason") },
+                        placeholder = { Text("Payment Not Received") },
+                        singleLine = false,
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+
+
+
+
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewmodel.updatePaymentRequestStatus(
+                            payment.memberId,
+                            "Reject",
+                            message
+                        )
+                        paymentReject = null
+                    }
+                ) {
+                    Text("Yes, Reject", fontFamily = BoldFont, color = Color.Red)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { paymentReject = null }) {
+                    Text("Cancel", fontFamily = MediumFont, color = SecondaryTextColor)
+                }
+            }
+        )
+
+
     }
 }
 
@@ -225,19 +315,20 @@ private fun PaymentVerifyCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, SurfaceColor)
     ) {
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
-            // Avatar + naam + ID + status chip
+            // Avatar + naam + ID
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -245,7 +336,7 @@ private fun PaymentVerifyCard(
 
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(SurfaceColor),
                     contentAlignment = Alignment.Center
@@ -258,86 +349,117 @@ private fun PaymentVerifyCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     Text(
                         text = payment.memberName,
                         style = MaterialTheme.typography.titleSmall,
                         fontFamily = BoldFont,
-                        color = HeadingColor
+                        color = HeadingColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     Text(
                         text = "ID: ${payment.memberId}",
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = MediumFont,
-                        color = SecondaryTextColor
+                        color = SecondaryTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            // Status
+            // Status (long text safe)
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(WaitingBackground)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Text(
-                    text = "Verification Status",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = MediumFont,
-                    color = SecondaryTextColor
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(WaitingColor)
                 )
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
                     text = payment.status,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(WaitingBackground)
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium,
                     fontFamily = MediumFont,
-                    color = WaitingColor
+                    color = WaitingColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            // Yes / No
+            // Reject / Accept
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+
+                OutlinedButton(
+                    onClick = onReject,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(36.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, RejectColor),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = RejectColor
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        "No",
+                        fontFamily = BoldFont,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
 
                 Button(
                     onClick = onAccept,
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
+                        .height(36.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    elevation = null,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AcceptColor,
                         contentColor = Color.White
                     )
                 ) {
-                    Text("Yes", fontFamily = BoldFont)
-                }
-
-                Button(
-                    onClick = onReject,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = RejectColor,
-                        contentColor = Color.White
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
                     )
-                ) {
-                    Text("No", fontFamily = BoldFont)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        "Yes",
+                        fontFamily = BoldFont,
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             }
         }

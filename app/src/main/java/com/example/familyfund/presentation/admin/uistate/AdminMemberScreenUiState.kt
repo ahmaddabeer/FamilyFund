@@ -1,4 +1,4 @@
-package com.example.familyfund.presentation.admin.shimmerscreen
+package com.example.familyfund.presentation.admin.uistate
 
 import com.example.familyfund.model.MemberModel
 import com.example.familyfund.model.PaymentRequestModel

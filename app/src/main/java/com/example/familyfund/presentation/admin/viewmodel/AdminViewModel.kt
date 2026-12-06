@@ -14,7 +14,7 @@ import com.example.familyfund.model.MemberModel
 import com.example.familyfund.data.repository.MemberRepository
 import com.example.familyfund.data.repository.PaymentRepository
 import com.example.familyfund.presentation.admin.AdminHomeScreenUiState
-import com.example.familyfund.presentation.admin.shimmerscreen.AdminMemberScreenUiState
+import com.example.familyfund.presentation.admin.uistate.AdminMemberScreenUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -185,11 +185,11 @@ class AdminViewModel : ViewModel() {
 
 
     @RequiresApi(Build.VERSION_CODES.O)
-    fun updatePaymentRequestStatus(id: String) {
+    fun updatePaymentRequestStatus(id: String,status:String,message:String) {
 
         viewModelScope.launch {
 
-            paymentRepo.updatePaymentRequestStatus(id)
+            paymentRepo.updatePaymentRequestStatus(id,status,message)
 
         }
 

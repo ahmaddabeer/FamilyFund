@@ -22,6 +22,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -51,6 +52,7 @@ import com.example.familyfund.presentation.admin.viewmodel.AdminViewModel
 import com.example.familyfund.presentation.member.screen.AdminHomeShimmerScreen
 import dev.seyfarth.tablericons.TablerIcons
 import dev.seyfarth.tablericons.outlined.Clock
+import dev.seyfarth.tablericons.outlined.Menu2
 import dev.seyfarth.tablericons.outlined.Moneybag
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -171,7 +173,15 @@ fun AdminHomeScreen(controller: NavHostController) {
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = BackgroundColor
-                        )
+                        ),
+                        actions = {
+                            IconButton(onClick = {},modifier = Modifier.padding(bottom = 5.dp)) {
+
+                                Icon(imageVector = TablerIcons.Outlined.Menu2,contentDescription = "Menu")
+
+                            }
+
+                        }
                     )
                 },
 
