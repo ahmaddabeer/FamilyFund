@@ -40,15 +40,12 @@ Members have access to their personal contribution records and community financi
 
 | Home | Payment History |
 |:---:|:---:|
-| <image src="https://github.com/user-attachments/assets/5d5177f4-9a5d-4e9e-853b-b0573704dd9f" width="300" height="667" alt="Member Home"/> | <img src="https://github.com/user-attachments/assets/e3929248-8a4f-4d1d-a68d-64ebe342bd39" width="300" height="667" alt="Payment History"/> |
+| <img src="https://github.com/user-attachments/assets/1a647461-2190-4951-9944-735b0a061398" width="300" height="667" alt="Member Home"/> | <img src="https://github.com/user-attachments/assets/e3929248-8a4f-4d1d-a68d-64ebe342bd39" width="300" height="667" alt="Payment History"/> |
 
-| Loan | Payment Request |
+| Loan | Profile |
 |:---:|:---:|
-| <img src="IMAGE_URL" width="300" height="667" alt="Member Loan"/> | <img src="IMAGE_URL" width="300" height="667" alt="Payment Request"/> |
+| <img src="https://github.com/user-attachments/assets/d10cde24-23af-45ad-9fa6-3e16729573e0" width="300" height="667" alt="Member Loan"/> |  <img src="https://github.com/user-attachments/assets/cfc610e7-9dc7-447d-a441-c694223af9a4"  width="300" height="667" alt="Member Profile"/> |
 
-| Profile |
-|:---:|
-| <img src="https://github.com/user-attachments/assets/cfc610e7-9dc7-447d-a441-c694223af9a4"  width="300" height="667" alt="Member Profile"/> |
 
 ---
 
@@ -75,15 +72,15 @@ Administrators have complete control over community contribution records, member
 
 | Admin Dashboard | Member Management |
 |:---:|:---:|
-| <img src="https://github.com/user-attachments/assets/e6e4471d-9a3b-4fb0-a46b-8353f7992446" width="300" height="667" alt="Admin Dashboard"/> | <img src="IMAGE_URL" width="300" height="667" alt="Member Management"/> |
+| <img src="https://github.com/user-attachments/assets/e6e4471d-9a3b-4fb0-a46b-8353f7992446" width="300" height="667" alt="Admin Dashboard"/> | <img src="https://github.com/user-attachments/assets/906eb674-c99d-4787-b4f3-f249babe613c" width="300" height="667" alt="Member Management"/> |
 
-| Payment Verification | Member Payment History |
-|:---:|:---:|
-| <img src="https://github.com/user-attachments/assets/7ff74505-b20f-40b4-85b0-6c881cb353d5" width="300" height="667" alt="Payment Verification"/> | <img src="IMAGE_URL" width="300" height="667" alt="Member Payment History"/> |
 
-| Loan Management | Loan Details |
+
+| Loan Management | Payment Verification |
 |:---:|:---:|
-| <img src="IMAGE_URL" width="300" height="667" alt="Loan Management"/> | <img src="IMAGE_URL" width="300" height="667" alt="Loan Details"/> |
+| <img src="https://github.com/user-attachments/assets/050bc401-ae07-4e8e-89aa-6f2c5549faf6" width="300" height="667" alt="Payment Verification"/> | <img src="https://github.com/user-attachments/assets/f6debd25-ba58-486a-8886-95ee88be7ea2" width="300" height="667" alt="Member Payment History"/> |
+
+
 
 | Import & Export | Admin Profile |
 |:---:|:---:|
