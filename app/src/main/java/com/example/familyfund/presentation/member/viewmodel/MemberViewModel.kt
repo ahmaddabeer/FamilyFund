@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.familyfund.data.repository.LoanRequestRepository
 import com.example.familyfund.data.repository.MemberRepository
 import com.example.familyfund.data.repository.PaymentRepository
 import com.example.familyfund.model.PaymentRequestModel
@@ -33,6 +34,8 @@ class MemberViewModel : ViewModel() {
 
     private val paymentRepository = PaymentRepository()
     private val memberRepository = MemberRepository()
+
+    private val loanRequestRepository = LoanRequestRepository()
 
 
     // ---------------------------------------------------------------------
@@ -66,8 +69,31 @@ class MemberViewModel : ViewModel() {
 
                         memberRepository.getMembers(
                             onResult = { memberList ->
-                                _memberHomeUiState.value =
-                                    MemberHomeUiState.Sucess(memberList, payments)
+
+
+                                paymentRepository.getAllPaymentRequest(
+                                    onResult = { allPaymentList ->
+
+                                        _memberHomeUiState.value =
+                                            MemberHomeUiState.Sucess(
+                                                memberList,
+                                                payments,
+                                                allPaymentList
+                                            )
+
+
+                                    },
+                                    onError = { error ->
+
+                                        _memberHomeUiState.value = MemberHomeUiState.Error(
+                                            error.localizedMessage
+                                                ?: "Somthing went wrong in AllPaymentRequest"
+                                        )
+                                    }
+
+                                )
+
+
                             },
                             onError = { error ->
                                 _memberHomeUiState.value =
@@ -206,6 +232,40 @@ class MemberViewModel : ViewModel() {
                     MemberPaymentHistoryUiState.Error(e.errorText())
             }
         }
+    }
+
+    //--------------------------------------------------------------------
+    // update member profile
+    //--------------------------------------------------------------------
+
+
+    fun updateMember(id: String, name: String, phone: String,email:String) {
+
+        viewModelScope.launch {
+            try {
+                memberRepository.updateMember(id, name, phone,email)
+
+            } catch (e: Exception) {
+
+
+            }
+
+        }
+    }
+
+    //--------------------------------------------------------------------
+    //Loan related request or call
+    //-----------------------------------------------------------------------
+
+
+    fun loanRequest(id:String,name:String,amount:Double,monthlyInstrallement: Double){
+
+        viewModelScope.launch {
+
+            loanRequestRepository.createLoanRequest(id,name,amount,monthlyInstrallement)
+        }
+
+
     }
 
 

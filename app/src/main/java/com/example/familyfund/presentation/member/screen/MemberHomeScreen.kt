@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,64 +68,57 @@ private val PaidGreen = Color(0xFF2E7D32)
 private val WaitOrange = Color(0xFFEF6C00)
 private val DueRed = Color(0xFFC62828)
 
+private const val STATUS_COMPLETE = "Complete"
+private const val STATUS_VERIFYING = "Verification in progress."
+private const val MONTHLY_AMOUNT = 250
+
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemberHomeScreen(controller: NavController) {
 
-    val showNotificationDialog = remember {
-        mutableStateOf(false)
-    }
-
     val context = LocalContext.current
+    val showNotificationDialog = remember { mutableStateOf(false) }
 
     val userPreferences = remember { UserPreferences(context.applicationContext) }
-    val userId by userPreferences.userSession.collectAsStateWithLifecycle(initialValue = null)
-    val id = userId?.id
-    val name = userId?.name
+    val user by userPreferences.userSession.collectAsStateWithLifecycle(initialValue = null)
+    val id = user?.id
+    val name = user?.name
 
     val viewmodel: MemberViewModel = viewModel()
-    val memberUiState = viewmodel.memberHomeUiState.collectAsStateWithLifecycle()
+    val memberUiState by viewmodel.memberHomeUiState.collectAsStateWithLifecycle()
 
-    val currentMonth = YearMonth.now().toString()
-    val monthLabel = YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+    val currentMonth = YearMonth.now()
+    val monthLabel = currentMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
 
     LaunchedEffect(id) {
-        viewmodel.getMemberDetails(id.toString())
+        if (id != null) viewmodel.getMemberDetails(id.toString())
     }
 
-    when (val state = memberUiState.value) {
+    when (val state = memberUiState) {
 
-        is MemberHomeUiState.Loading -> {
-            MemberHomeShimmerScreen()
-        }
+        is MemberHomeUiState.Loading -> MemberHomeShimmerScreen()
 
         is MemberHomeUiState.Sucess -> {
 
-            val memberpaid = state.paymentList.filter { it.status == "Complete" }.count()
-            val memberpending = state.member.filter { member ->
-                state.paymentList.none { paymentlist ->
-                    paymentlist.memberId == member.memberId
-                }
+            val paidCount = state.paymentList.count { it.status == STATUS_COMPLETE }
+            val pendingCount = state.member.count { member ->
+                state.paymentList.none { it.memberId == member.memberId && it.status == STATUS_COMPLETE }
             }
-            val totalMembers = state.member.size
+            val totalAmount = state.allPaymentList.count { it.status == STATUS_COMPLETE } * MONTHLY_AMOUNT
 
-            val mypaymentstatus = state.paymentList.find { it.memberId == id }
+            val myPayment = state.paymentList.find { it.memberId == id }
 
-            val requestMonth = Instant.ofEpochMilli(mypaymentstatus?.createdAt ?: 0L)
-                .atZone(ZoneId.systemDefault()).toLocalDate()
-                .let { YearMonth.from(it).toString() }
-
-            val canPayNow = when {
-                mypaymentstatus?.status == "Complete" && requestMonth == currentMonth -> false
-                mypaymentstatus?.status == "Verification in progress." && requestMonth == currentMonth -> false
-                else -> true
+            // Sirf is mahine ka status maane. Purane mahine ka ya reject hua status = dobara pay kar sakta hai.
+            val paymentMonth = myPayment?.createdAt?.let {
+                YearMonth.from(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate())
             }
+            val myStatus = if (paymentMonth == currentMonth) myPayment?.status else null
+
+            val canPayNow = myStatus != STATUS_COMPLETE && myStatus != STATUS_VERIFYING
 
             Scaffold(
-
                 containerColor = BackgroundColor,
-
                 topBar = {
                     TopAppBar(
                         title = {
@@ -139,25 +131,17 @@ fun MemberHomeScreen(controller: NavController) {
                         }
                     )
                 },
-
-                bottomBar = {
-                    MemberBottomNavigationBar(controller)
-                }
-
+                bottomBar = { MemberBottomNavigationBar(controller) }
             ) { innerPadding ->
 
                 LazyColumn(
-
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-
                     verticalArrangement = Arrangement.spacedBy(16.dp)
-
                 ) {
 
-                    // 1. Greeting
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
@@ -175,25 +159,23 @@ fun MemberHomeScreen(controller: NavController) {
                         }
                     }
 
-                    // 2. My payment (main thing the user cares about)
                     item {
                         MyPaymentCard(
-                            status = mypaymentstatus?.status,
+                            status = myStatus,
                             canPayNow = canPayNow,
                             onPayClick = { showNotificationDialog.value = true }
                         )
                     }
 
-                    // 3. Family fund overview
                     item {
                         FundOverviewCard(
-                            paid = memberpaid,
-                            pending = memberpending.size,
-                            total = totalMembers
+                            paid = paidCount,
+                            pending = pendingCount,
+                            total = state.member.size,
+                            totalAmount = totalAmount
                         )
                     }
 
-                    // 4. Quick actions (simple list)
                     item {
                         Text(
                             "Quick Action",
@@ -217,84 +199,61 @@ fun MemberHomeScreen(controller: NavController) {
                                 subtitle = "Send all records as a list",
                                 onClick = {
                                     if (state.paymentList.isEmpty()) {
-                                        Toast.makeText(
-                                            context,
-                                            "No payment records yet",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        Toast.makeText(context, "No payment records yet", Toast.LENGTH_SHORT).show()
                                     } else {
-                                        val csv = StringBuilder()
-                                        csv.append("No,Member ID,Status,Date\n")
-                                        state.paymentList.forEachIndexed { index, payment ->
-                                            val date = Instant
-                                                .ofEpochMilli(payment.createdAt ?: 0L)
-                                                .atZone(ZoneId.systemDefault())
-                                                .toLocalDate()
-                                                .toString()
-                                            csv.append("${index + 1},${payment.memberId},${payment.status},$date\n")
+                                        val csv = buildString {
+                                            append("No,Member ID,Status,Date\n")
+                                            state.paymentList.forEachIndexed { index, payment ->
+                                                val date = Instant.ofEpochMilli(payment.createdAt ?: 0L)
+                                                    .atZone(ZoneId.systemDefault())
+                                                    .toLocalDate()
+                                                append("${index + 1},${payment.memberId},${payment.status},$date\n")
+                                            }
                                         }
-
-                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_SUBJECT, "FamilyFund Payment Records")
-                                            putExtra(Intent.EXTRA_TEXT, csv.toString())
-                                        }
-                                        context.startActivity(
-                                            Intent.createChooser(shareIntent, "Export payment records")
+                                        context.share(
+                                            text = csv,
+                                            subject = "FamilyFund Payment Records",
+                                            chooserTitle = "Export payment records"
                                         )
                                     }
                                 }
                             )
 
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                color = Color.Black.copy(alpha = 0.06f)
-                            )
+                            ActionDivider()
 
                             ActionRow(
                                 icon = Icons.Default.Info,
                                 title = "Share this month's summary",
-                                subtitle = "$memberpaid paid, ${memberpending.size} pending",
+                                subtitle = "$paidCount paid, $pendingCount pending",
                                 onClick = {
-                                    val summary = "FamilyFund - $monthLabel\n" +
-                                            "Paid Members: $memberpaid\n" +
-                                            "Pending Members: ${memberpending.size}"
-
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, summary)
-                                    }
-                                    context.startActivity(
-                                        Intent.createChooser(shareIntent, "Share summary")
+                                    context.share(
+                                        text = "FamilyFund - $monthLabel\nPaid Members: $paidCount\nPending Members: $pendingCount",
+                                        chooserTitle = "Share summary"
                                     )
                                 }
                             )
 
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                color = Color.Black.copy(alpha = 0.06f)
-                            )
+                            ActionDivider()
 
                             ActionRow(
                                 icon = Icons.Default.Refresh,
                                 title = "Refresh",
                                 subtitle = "Get the latest payment status",
-                                onClick = {
-                                    viewmodel.getMemberDetails(id.toString())
-                                }
+                                onClick = { id?.let { viewmodel.getMemberDetails(it.toString()) } }
                             )
                         }
-
-                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             }
 
             if (showNotificationDialog.value) {
-
                 MemberNotifyPushScreen(
-                    { showNotificationDialog.value = false },
-                    name.toString(),
+                    {
+                        showNotificationDialog.value = false
+                        // Dialog band hone par status fresh le lo
+                        id?.let { viewmodel.getMemberDetails(it.toString()) }
+                    },
+                    name.orEmpty(),
                     id.toString(),
                     context,
                     viewmodel
@@ -303,7 +262,6 @@ fun MemberHomeScreen(controller: NavController) {
         }
 
         is MemberHomeUiState.Error -> {
-
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(state.message)
             }
@@ -311,6 +269,18 @@ fun MemberHomeScreen(controller: NavController) {
     }
 }
 
+private fun android.content.Context.share(
+    text: String,
+    subject: String? = null,
+    chooserTitle: String
+) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        subject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    startActivity(Intent.createChooser(intent, chooserTitle))
+}
 
 @Composable
 private fun MyPaymentCard(
@@ -318,44 +288,41 @@ private fun MyPaymentCard(
     canPayNow: Boolean,
     onPayClick: () -> Unit
 ) {
+    val isRejected = status != null && status != STATUS_COMPLETE && status != STATUS_VERIFYING
 
     val statusColor = when (status) {
-        "Complete" -> PaidGreen
-        "Verification in progress." -> WaitOrange
+        STATUS_COMPLETE -> PaidGreen
+        STATUS_VERIFYING -> WaitOrange
         else -> DueRed
     }
 
     val statusText = when (status) {
-        "Complete" -> "Paid"
-        "Verification in progress." -> "Verifying"
+        STATUS_COMPLETE -> "Paid"
+        STATUS_VERIFYING -> "Verifying"
         null -> "Not paid"
-        else -> status
+        else -> "Rejected"
     }
 
-    val helperText = when (status) {
-        "Complete" -> "Thank you! Your payment for this month is done."
-        "Verification in progress." -> "We are checking your payment. Please wait."
+    val helperText = when {
+        status == STATUS_COMPLETE -> "Thank you! Your payment for this month is done."
+        status == STATUS_VERIFYING -> "We are checking your payment. Please wait."
+        isRejected -> "Your payment was rejected. Please pay again."
         else -> "Your payment for this month is pending."
     }
 
     val buttonText = when {
+        isRejected -> "Pay Again"
         canPayNow -> "Pay Now"
-        status == "Complete" -> "Payment Done"
+        status == STATUS_COMPLETE -> "Payment Done"
         else -> "Waiting for Verification"
     }
 
     Card(
-
         modifier = Modifier.fillMaxWidth(),
-
         shape = RoundedCornerShape(24.dp),
-
         colors = CardDefaults.cardColors(containerColor = Color.White),
-
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-
     ) {
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -368,7 +335,6 @@ private fun MyPaymentCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Text(
                     text = "My Payment",
                     style = MaterialTheme.typography.titleMedium,
@@ -384,12 +350,7 @@ private fun MyPaymentCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(statusColor)
-                    )
+                    Dot(statusColor)
                     Text(
                         text = statusText,
                         style = MaterialTheme.typography.labelLarge,
@@ -430,28 +391,21 @@ private fun MyPaymentCard(
     }
 }
 
-
 @Composable
 private fun FundOverviewCard(
     paid: Int,
     pending: Int,
-    total: Int
+    total: Int,
+    totalAmount: Int
 ) {
-
-    val progress = if (total > 0) paid.toFloat() / total.toFloat() else 0f
+    val progress = if (total > 0) paid.toFloat() / total else 0f
 
     Card(
-
         modifier = Modifier.fillMaxWidth(),
-
         shape = RoundedCornerShape(24.dp),
-
         colors = CardDefaults.cardColors(containerColor = Color.White),
-
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-
     ) {
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -468,13 +422,13 @@ private fun FundOverviewCard(
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Available Balance",
+                    text = "Total Balance",
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = MediumFont,
                     color = SecondaryTextColor
                 )
                 Text(
-                    text = "₹ 1,250.00",
+                    text = totalAmount.toString(),
                     style = MaterialTheme.typography.headlineMedium,
                     fontFamily = BoldFont,
                     color = PrimaryColor
@@ -525,20 +479,23 @@ private fun FundOverviewCard(
     }
 }
 
+@Composable
+private fun Dot(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(8.dp)
+            .clip(CircleShape)
+            .background(color)
+    )
+}
 
 @Composable
 private fun LegendDot(color: Color, text: String) {
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
+        Dot(color)
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall,
@@ -548,6 +505,13 @@ private fun LegendDot(color: Color, text: String) {
     }
 }
 
+@Composable
+private fun ActionDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = Color.Black.copy(alpha = 0.06f)
+    )
+}
 
 @Composable
 private fun ActionRow(
@@ -556,11 +520,10 @@ private fun ActionRow(
     subtitle: String,
     onClick: () -> Unit
 ) {
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)

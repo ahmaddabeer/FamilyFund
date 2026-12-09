@@ -33,6 +33,7 @@ class MemberRepository {
             name,
             250,
             phone,
+            email = "",
             createdAt = System.currentTimeMillis(),
             updatedAt = 0L
 
@@ -110,9 +111,19 @@ class MemberRepository {
     }
 
 
-//    fun updateMember()
+    fun updateMember(id: String, name: String, phone: String,email:String) {
 
-
+        memberRef
+            .child(id)
+            .updateChildren(
+                mapOf(
+                    "name" to name,
+                    "phone" to phone,
+                    "email" to email,
+                    "updatedAt" to System.currentTimeMillis()
+                )
+            )
+    }
 
 
 }

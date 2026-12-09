@@ -44,7 +44,8 @@ fun MemberNavController(){
 
             MemberLoanScreen(controller)
 
-
         }
+
+
     }
 }

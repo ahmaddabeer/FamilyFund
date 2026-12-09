@@ -72,6 +72,8 @@ fun MemberProfileScreen(controller: NavController) {
     val userdata by userPreferences.userSession.collectAsStateWithLifecycle(initialValue = null)
     val id = userdata?.id
 
+
+
     val viewmodel: MemberViewModel = viewModel()
 
     LaunchedEffect(id) {
@@ -81,6 +83,7 @@ fun MemberProfileScreen(controller: NavController) {
     val memberProfileUiState by viewmodel.memberProfileUiState.collectAsStateWithLifecycle()
 
     val showLogoutDialog = remember { mutableStateOf(false) }
+    val showEditDialog = remember { mutableStateOf(false) }
 
     when (val state = memberProfileUiState) {
 
@@ -206,7 +209,7 @@ fun MemberProfileScreen(controller: NavController) {
 
                                 ProfileDivider()
 
-                                ProfileDetail("Email Address", "Not added")
+                                ProfileDetail("Email Address", state.member?.email ?: "Not added")
 
                                 ProfileDivider()
 
@@ -214,7 +217,7 @@ fun MemberProfileScreen(controller: NavController) {
 
                                 ProfileDivider()
 
-                                ProfileDetail("Member ID", "${state.member?.memberId ?: "-"}")
+                                ProfileDetail("Member ID", state.member?.memberId ?: "-")
 
                                 ProfileDivider()
 
@@ -228,9 +231,7 @@ fun MemberProfileScreen(controller: NavController) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
                             Button(
-                                onClick = {
-                                    // TODO: Edit Profile screen par navigate karo
-                                },
+                                onClick = { showEditDialog.value = true },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp),
@@ -267,6 +268,17 @@ fun MemberProfileScreen(controller: NavController) {
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
+            }
+
+            // Edit profile dialog (logic baad mein dalna hai)
+            if (showEditDialog.value) {
+                MemberEditProfileDialog(
+                    initialName = state.member?.name.orEmpty(),
+                    initialPhone = state.member?.phone.orEmpty(),
+                    initialEmail = state.member?.email.orEmpty(),
+                    id = id.toString(),
+                    onDismiss = { showEditDialog.value = false}
+                )
             }
 
             // Logout confirmation (galti se tap na ho jaye)

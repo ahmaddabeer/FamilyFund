@@ -12,6 +12,8 @@ sealed class MemberRoute {
     object MemberHomeScreen: MemberRoute()
 
 
+
+
     @Serializable
     object MemberProfileScreen: MemberRoute()
 

@@ -13,7 +13,8 @@ sealed interface MemberHomeUiState{
 
     data class Sucess(
         val member: List<MemberModel>,
-        val paymentList:List<PaymentRequestModel>
+        val paymentList:List<PaymentRequestModel>,
+        val allPaymentList:List<PaymentRequestModel>
 
     ): MemberHomeUiState
 

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.familyfund.presentation.admin.screen.BackgroundColor
 import com.example.familyfund.presentation.admin.screen.BoldFont
@@ -54,6 +55,7 @@ import com.example.familyfund.presentation.admin.screen.PrimaryTextColor
 import com.example.familyfund.presentation.admin.screen.SecondaryTextColor
 import com.example.familyfund.presentation.admin.screen.SurfaceColor
 import com.example.familyfund.presentation.member.component.MemberBottomNavigationBar
+import com.example.familyfund.presentation.member.viewmodel.MemberViewModel
 
 private val LoanActiveColor = Color(0xFFEF6C00)
 private val LoanRejectedColor = Color(0xFFC62828)
@@ -64,6 +66,7 @@ private val LoanCompletedColor = Color(0xFF2E7D32)
 fun MemberLoanScreen(controller: NavController) {
 
     val context = LocalContext.current
+    val viewmodel: MemberViewModel = viewModel()
 
     // Form state (rotation par bhi bacha rahega)
     var amount by rememberSaveable { mutableStateOf("") }
@@ -354,7 +357,9 @@ fun MemberLoanScreen(controller: NavController) {
                                 showToast("Please enter a valid return date")
 
                             else -> {
-                                // TODO: viewmodel se loan request server par bhejo
+
+                                viewmodel.loanRequest("ka8338","ali",amount.toDouble(),1500.0,)
+
                                 showToast("Loan request submitted")
                                 amount = ""
                                 loanDate = ""
