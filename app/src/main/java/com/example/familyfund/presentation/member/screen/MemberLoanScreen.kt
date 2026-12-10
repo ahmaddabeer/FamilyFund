@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,8 +31,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,8 +48,10 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.familyfund.data.local.UserPreferences
 import com.example.familyfund.presentation.admin.screen.BackgroundColor
 import com.example.familyfund.presentation.admin.screen.BoldFont
 import com.example.familyfund.presentation.admin.screen.HeadingColor
@@ -55,7 +61,12 @@ import com.example.familyfund.presentation.admin.screen.PrimaryTextColor
 import com.example.familyfund.presentation.admin.screen.SecondaryTextColor
 import com.example.familyfund.presentation.admin.screen.SurfaceColor
 import com.example.familyfund.presentation.member.component.MemberBottomNavigationBar
+import com.example.familyfund.presentation.member.uistate.MemberLoanScreenUiState
 import com.example.familyfund.presentation.member.viewmodel.MemberViewModel
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.logging.SimpleFormatter
 
 private val LoanActiveColor = Color(0xFFEF6C00)
 private val LoanRejectedColor = Color(0xFFC62828)
@@ -67,10 +78,20 @@ fun MemberLoanScreen(controller: NavController) {
 
     val context = LocalContext.current
     val viewmodel: MemberViewModel = viewModel()
+    val membeLoanUiState by viewmodel.memberLoanScreenUiState.collectAsStateWithLifecycle()
 
+    val userPreferences = remember { UserPreferences(context.applicationContext) }
+    val member by userPreferences.userSession.collectAsStateWithLifecycle(initialValue = null)
+
+    val id = member?.id
+
+    LaunchedEffect(Unit) {
+
+        viewmodel.getLoanScreenData()
+    }
     // Form state (rotation par bhi bacha rahega)
     var amount by rememberSaveable { mutableStateOf("") }
-    var loanDate by rememberSaveable { mutableStateOf("") }
+    var monthlyinstrallement by rememberSaveable { mutableStateOf("") }
     var returnDate by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
 
@@ -109,284 +130,322 @@ fun MemberLoanScreen(controller: NavController) {
 
     ) { innerPadding ->
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+       when(val state = membeLoanUiState ){
 
-            // 1. Summary card
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = PrimaryColor,
-                        contentColor = Color.White
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 22.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp)
-                    ) {
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            LoanStat(
-                                modifier = Modifier.weight(1f),
-                                label = "Remaining Amount",
-                                value = "₹ 52,333"
-                            )
-                            LoanStat(
-                                modifier = Modifier.weight(1f),
-                                label = "Total Loan Given",
-                                value = "₹ 52,333"
-                            )
-                        }
+           is MemberLoanScreenUiState.Loading ->{
 
-                        HorizontalDivider(
-                            color = Color.White.copy(alpha = 0.30f),
-                            thickness = 1.dp
-                        )
+               MemberLoanShimmerScreen()
+           }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            LoanStat(
-                                modifier = Modifier.weight(1f),
-                                label = "Total Members",
-                                value = "12"
-                            )
-                            LoanStat(
-                                modifier = Modifier.weight(1f),
-                                label = "Active Loans",
-                                value = "2"
-                            )
-                        }
-                    }
-                }
-            }
+           is MemberLoanScreenUiState.Success->{
 
-            // 2. My Loans (baad me navigate karna hai, abhi Toast)
-            item {
-                Text(
-                    "My Loans",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontFamily = BoldFont,
-                    color = HeadingColor
-                )
-            }
+               val totalComplete = state.allPaymentRecord.filter { it.status == "Complete" }.count()
+               val totalAmount = totalComplete*250
+               val totalMember = state.allmember.filter { it.isActive }.count()
 
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
+               LazyColumn(
+                   modifier = Modifier
+                       .fillMaxSize()
+                       .padding(top=innerPadding.calculateTopPadding())
+                       .padding(horizontal = 16.dp)
+                       .imePadding()
+                   ,
+                   verticalArrangement = Arrangement.spacedBy(16.dp)
+               ) {
 
-                    LoanOptionRow(
-                        title = "Active Loans",
-                        subtitle = "Loans that are running now",
-                        color = LoanActiveColor,
-                        onClick = {
-                            // TODO: navigate to Active Loans screen
-                            showToast("Active Loans")
-                        }
-                    )
+                   // 1. Summary card
+                   item {
+                       Card(
+                           modifier = Modifier.fillMaxWidth(),
+                           shape = RoundedCornerShape(22.dp),
+                           colors = CardDefaults.cardColors(
+                               containerColor = PrimaryColor,
+                               contentColor = Color.White
+                           ),
+                           elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                       ) {
+                           Column(
+                               modifier = Modifier
+                                   .fillMaxWidth()
+                                   .padding(horizontal = 20.dp, vertical = 22.dp),
+                               verticalArrangement = Arrangement.spacedBy(18.dp)
+                           ) {
 
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = Color.Black.copy(alpha = 0.06f)
-                    )
+                               Row(
+                                   modifier = Modifier.fillMaxWidth(),
+                                   horizontalArrangement = Arrangement.spacedBy(16.dp)
+                               ) {
+                                   LoanStat(
+                                       modifier = Modifier.weight(1f),
+                                       label = "Remaining Amount",
+                                       value = "₹ $totalAmount"
+                                   )
+                                   LoanStat(
+                                       modifier = Modifier.weight(1f),
+                                       label = "Total Loan Given",
+                                       value = "₹ 52,333"
+                                   )
+                               }
 
-                    LoanOptionRow(
-                        title = "Rejected Loans",
-                        subtitle = "Requests that were declined",
-                        color = LoanRejectedColor,
-                        onClick = {
-                            // TODO: navigate to Rejected Loans screen
-                            showToast("Rejected Loans")
-                        }
-                    )
+                               HorizontalDivider(
+                                   color = Color.White.copy(alpha = 0.30f),
+                                   thickness = 1.dp
+                               )
 
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = Color.Black.copy(alpha = 0.06f)
-                    )
+                               Row(
+                                   modifier = Modifier.fillMaxWidth(),
+                                   horizontalArrangement = Arrangement.spacedBy(16.dp)
+                               ) {
+                                   LoanStat(
+                                       modifier = Modifier.weight(1f),
+                                       label = "Total Members",
+                                       value = totalMember.toString()
+                                   )
+                                   LoanStat(
+                                       modifier = Modifier.weight(1f),
+                                       label = "Active Loans",
+                                       value = "2"
+                                   )
+                               }
+                           }
+                       }
+                   }
 
-                    LoanOptionRow(
-                        title = "Completed Loans",
-                        subtitle = "Loans that are fully repaid",
-                        color = LoanCompletedColor,
-                        onClick = {
-                            // TODO: navigate to Completed Loans screen
-                            showToast("Completed Loans")
-                        }
-                    )
-                }
-            }
+                   // 2. My Loans (baad me navigate karna hai, abhi Toast)
+                   item {
+                       Text(
+                           "My Loans",
+                           style = MaterialTheme.typography.titleMedium,
+                           fontFamily = BoldFont,
+                           color = HeadingColor
+                       )
+                   }
 
-            // 3. Apply for loan
-            item {
-                Text(
-                    "Apply for Loan",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontFamily = BoldFont,
-                    color = HeadingColor
-                )
-            }
+                   item {
+                       Card(
+                           modifier = Modifier.fillMaxWidth(),
+                           shape = RoundedCornerShape(20.dp),
+                           colors = CardDefaults.cardColors(containerColor = Color.White),
+                           elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                       ) {
 
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
+                           LoanOptionRow(
+                               title = "Active Loans",
+                               subtitle = "Loans that are running now",
+                               color = LoanActiveColor,
+                               onClick = {
+                                   // TODO: navigate to Active Loans screen
+                                   showToast("Active Loans")
+                               }
+                           )
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
+                           HorizontalDivider(
+                               modifier = Modifier.padding(horizontal = 16.dp),
+                               color = Color.Black.copy(alpha = 0.06f)
+                           )
 
-                        OutlinedTextField(
-                            value = amount,
-                            onValueChange = { new ->
-                                amount = new.filter { it.isDigit() }.take(9)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Loan Amount") },
-                            placeholder = { Text("Enter loan amount") },
-                            prefix = { Text("₹ ") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(14.dp)
-                        )
+                           LoanOptionRow(
+                               title = "Rejected Loans",
+                               subtitle = "Requests that were declined",
+                               color = LoanRejectedColor,
+                               onClick = {
+                                   // TODO: navigate to Rejected Loans screen
+                                   showToast("Rejected Loans")
+                               }
+                           )
 
-                        OutlinedTextField(
-                            value = loanDate,
-                            onValueChange = { new ->
-                                loanDate = new.filter { it.isDigit() }.take(8)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Loan Date") },
-                            placeholder = { Text("DD/MM/YYYY") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            visualTransformation = DateVisualTransformation(),
-                            shape = RoundedCornerShape(14.dp)
-                        )
+                           HorizontalDivider(
+                               modifier = Modifier.padding(horizontal = 16.dp),
+                               color = Color.Black.copy(alpha = 0.06f)
+                           )
 
-                        OutlinedTextField(
-                            value = returnDate,
-                            onValueChange = { new ->
-                                returnDate = new.filter { it.isDigit() }.take(8)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Return Date") },
-                            placeholder = { Text("DD/MM/YYYY") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            visualTransformation = DateVisualTransformation(),
-                            shape = RoundedCornerShape(14.dp)
-                        )
+                           LoanOptionRow(
+                               title = "Completed Loans",
+                               subtitle = "Loans that are fully repaid",
+                               color = LoanCompletedColor,
+                               onClick = {
+                                   // TODO: navigate to Completed Loans screen
+                                   showToast("Completed Loans")
+                               }
+                           )
+                       }
+                   }
 
-                        OutlinedTextField(
-                            value = note,
-                            onValueChange = { note = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Additional Note (Optional)") },
-                            placeholder = { Text("Write something...") },
-                            minLines = 3,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                    }
-                }
-            }
+                   // 3. Apply for loan
+                   item {
+                       Text(
+                           "Apply for Loan",
+                           style = MaterialTheme.typography.titleMedium,
+                           fontFamily = BoldFont,
+                           color = HeadingColor
+                       )
+                   }
 
-            // 4. Info
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceColor)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            "ⓘ",
-                            color = PrimaryColor,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            "Your loan request will be sent to the administrator for verification.",
-                            color = PrimaryTextColor,
-                            fontFamily = MediumFont,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            }
+                   item {
+                       Card(
+                           modifier = Modifier.fillMaxWidth(),
+                           shape = RoundedCornerShape(20.dp),
+                           colors = CardDefaults.cardColors(containerColor = Color.White),
+                           elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                       ) {
 
-            // 5. Submit
-            item {
-                Button(
-                    onClick = {
-                        when {
-                            amount.isBlank() || amount.toLongOrNull() == 0L ->
-                                showToast("Please enter loan amount")
+                           Column(
+                               modifier = Modifier
+                                   .fillMaxWidth()
 
-                            loanDate.length < 8 ->
-                                showToast("Please enter a valid loan date")
+                                   .padding(16.dp),
+                               verticalArrangement = Arrangement.spacedBy(14.dp)
+                           ) {
 
-                            returnDate.length < 8 ->
-                                showToast("Please enter a valid return date")
+                               OutlinedTextField(
+                                   value = amount,
+                                   onValueChange = { new ->
+                                       amount = new.filter { it.isDigit() }.take(9)
+                                   },
+                                   modifier = Modifier.fillMaxWidth(),
+                                   label = { Text("Loan Amount") },
+                                   placeholder = { Text("Enter loan amount") },
+                                   prefix = { Text("₹ ") },
+                                   singleLine = true,
 
-                            else -> {
+                                   keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                   visualTransformation = IndianCurrencyVisualTransformation(),
 
-                                viewmodel.loanRequest("ka8338","ali",amount.toDouble(),1500.0,)
+                                   shape = RoundedCornerShape(14.dp)
+                               )
 
-                                showToast("Loan request submitted")
-                                amount = ""
-                                loanDate = ""
-                                returnDate = ""
-                                note = ""
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryColor,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text(
-                        "Submit Loan Request",
-                        fontFamily = BoldFont,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
+                               OutlinedTextField(
+                                   value = monthlyinstrallement,
+                                   onValueChange = { new ->
+                                       monthlyinstrallement = new.filter { it.isDigit() }.take(9)
+                                   },
+                                   modifier = Modifier.fillMaxWidth(),
+                                   label = { Text("Monthly Installment") },
+                                   singleLine = true,
+                                   visualTransformation = IndianCurrencyVisualTransformation(),
+                                   keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                   shape = RoundedCornerShape(14.dp)
+                               )
 
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
+                               OutlinedTextField(
+                                   value = returnDate,
+                                   onValueChange = { new ->
+                                       returnDate = new.filter { it.isDigit() }.take(8)
+                                   },
+                                   modifier = Modifier.fillMaxWidth(),
+                                   label = { Text("Return Date") },
+                                   placeholder = { Text("DD/MM/YYYY") },
+                                   singleLine = true,
+                                   keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                   visualTransformation = DateVisualTransformation(),
+                                   shape = RoundedCornerShape(14.dp)
+                               )
+
+                               OutlinedTextField(
+                                   value = note,
+                                   onValueChange = { note = it },
+                                   modifier = Modifier.fillMaxWidth(),
+                                   label = { Text("Additional Note (Optional)") },
+                                   placeholder = { Text("Write something...") },
+                                   minLines = 3,
+                                   shape = RoundedCornerShape(14.dp)
+                               )
+                           }
+                       }
+                   }
+
+                   // 4. Info
+                   item {
+                       Card(
+                           modifier = Modifier.fillMaxWidth(),
+                           shape = RoundedCornerShape(14.dp),
+                           colors = CardDefaults.cardColors(containerColor = SurfaceColor)
+                       ) {
+                           Row(
+                               modifier = Modifier.padding(14.dp),
+                               verticalAlignment = Alignment.CenterVertically,
+                               horizontalArrangement = Arrangement.spacedBy(10.dp)
+                           ) {
+                               Text(
+                                   "ⓘ",
+                                   color = PrimaryColor,
+                                   style = MaterialTheme.typography.titleLarge
+                               )
+                               Text(
+                                   "Your loan request will be sent to the administrator for verification.",
+                                   color = PrimaryTextColor,
+                                   fontFamily = MediumFont,
+                                   style = MaterialTheme.typography.bodySmall
+                               )
+                           }
+                       }
+                   }
+
+                   // 5. Submit
+                   item {
+                       Button(
+                           onClick = {
+                               when {
+                                   amount.isBlank() || amount.toLongOrNull() == 0L  ->
+                                       showToast("Please enter loan amount")
+
+                                   monthlyinstrallement.length > 10 ->
+                                       showToast("Please enter a valid monthly installment")
+
+                                   returnDate.length < 8 ->
+                                       showToast("Please enter a valid return date")
+
+                                   amount.length > totalAmount ->{
+
+                                       showToast("Insufficient Balance")
+                                   }
+
+                                   else -> {
+
+                                       val membername = state.allmember.find { it.memberId == id }
+                                       val dateinlong = SimpleDateFormat("ddMMyyyy", Locale.US).parse(returnDate)?.time ?: 0L
+
+
+                                       viewmodel.loanRequest(id.toString(),"${membername?.name}",amount.toDouble(),monthlyinstrallement.toDouble(),dateinlong,note)
+
+                                       showToast("Loan request submitted")
+                                       amount = ""
+                                       monthlyinstrallement = ""
+                                       returnDate = ""
+                                       note = ""
+                                   }
+                               }
+                           },
+                           modifier = Modifier
+                               .fillMaxWidth()
+                               .height(52.dp),
+                           shape = RoundedCornerShape(14.dp),
+                           colors = ButtonDefaults.buttonColors(
+                               containerColor = PrimaryColor,
+                               contentColor = Color.White
+                           )
+                       ) {
+                           Text(
+                               "Submit Loan Request",
+                               fontFamily = BoldFont,
+                               style = MaterialTheme.typography.labelLarge
+                           )
+                       }
+
+                       Spacer(modifier = Modifier.height(8.dp))
+                   }
+               }
+           }
+
+           is MemberLoanScreenUiState.Error->{
+
+               Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center){
+
+                   Text(state.message)
+               }
+           }
+       }
     }
 }
 
@@ -514,5 +573,35 @@ private class DateVisualTransformation : VisualTransformation {
         }
 
         return TransformedText(AnnotatedString(formatted), mapping)
+    }
+}
+
+
+// , append
+
+class IndianCurrencyVisualTransformation : VisualTransformation {
+    private val formatter = NumberFormat.getNumberInstance(Locale("en", "IN"))
+
+    override fun filter(text: AnnotatedString): TransformedText {
+        val digits = text.text
+        if (digits.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
+
+        val formatted = digits.toLongOrNull()?.let { formatter.format(it) } ?: digits
+
+        val offsetMapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                var seen = 0
+                formatted.forEachIndexed { index, c ->
+                    if (seen == offset) return index
+                    if (c.isDigit()) seen++
+                }
+                return formatted.length
+            }
+
+            override fun transformedToOriginal(offset: Int): Int =
+                formatted.take(offset.coerceIn(0, formatted.length)).count { it.isDigit() }
+        }
+
+        return TransformedText(AnnotatedString(formatted), offsetMapping)
     }
 }

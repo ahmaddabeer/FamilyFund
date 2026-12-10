@@ -9,6 +9,7 @@ import com.example.familyfund.data.repository.MemberRepository
 import com.example.familyfund.data.repository.PaymentRepository
 import com.example.familyfund.model.PaymentRequestModel
 import com.example.familyfund.presentation.member.uistate.MemberHomeUiState
+import com.example.familyfund.presentation.member.uistate.MemberLoanScreenUiState
 import com.example.familyfund.presentation.member.uistate.MemberNotifyPushUiState
 import com.example.familyfund.presentation.member.uistate.MemberPaymentHistoryUiState
 import com.example.familyfund.presentation.member.uistate.MemberProfileUiState
@@ -257,12 +258,63 @@ class MemberViewModel : ViewModel() {
     //Loan related request or call
     //-----------------------------------------------------------------------
 
+    private val _memberLoanScreenUiState = MutableStateFlow<MemberLoanScreenUiState>(
+        MemberLoanScreenUiState.Loading)
 
-    fun loanRequest(id:String,name:String,amount:Double,monthlyInstrallement: Double){
+    val memberLoanScreenUiState = _memberLoanScreenUiState.asStateFlow()
+
+
+    fun getLoanScreenData(){
 
         viewModelScope.launch {
 
-            loanRequestRepository.createLoanRequest(id,name,amount,monthlyInstrallement)
+            _memberLoanScreenUiState.value = MemberLoanScreenUiState.Loading
+
+            try {
+
+                paymentRepository.getAllPaymentRequest(
+                    onResult = {allpayment->
+
+                        memberRepository.getMembers(
+
+                            onResult = {allMember->
+
+                                _memberLoanScreenUiState.value = MemberLoanScreenUiState.Success(allpayment,allMember)
+
+
+                            },
+                            onError = {error->
+
+                                _memberLoanScreenUiState.value = MemberLoanScreenUiState.Error(error.localizedMessage ?: "All Member Loading Error")
+
+
+                            }
+                        )
+
+
+
+                    },
+                    onError = {error->
+
+                        _memberLoanScreenUiState.value = MemberLoanScreenUiState.Error(error.localizedMessage ?: "All payament request somthing error")
+                    }
+                )
+
+
+            }catch (e: Exception){
+
+                _memberLoanScreenUiState.value = MemberLoanScreenUiState.Error(e.localizedMessage ?: "Somthing went wrong")
+
+
+            }
+        }
+    }
+
+    fun loanRequest(id:String,name:String,amount:Double,monthlyInstrallement: Double,returnDate:Long,additionNote:String){
+
+        viewModelScope.launch {
+
+            loanRequestRepository.createLoanRequest(id,name,amount,monthlyInstrallement,returnDate,additionNote)
         }
 
 

@@ -15,7 +15,7 @@ class LoanRequestRepository {
 
 
 
-    suspend fun createLoanRequest(id:String,name:String,amount:Double,monthlyInstallment:Double){
+    suspend fun createLoanRequest(id:String,name:String,amount:Double,monthlyInstallment:Double,returndate:Long,note: String){
 
         val loanRequestReference = loanRequestReference.push()
 
@@ -26,7 +26,9 @@ class LoanRequestRepository {
             name,
             amount,
             monthlyInstallment,
+            returndate,
             status = "Pending",
+            memberNote = note,
             requestedDate = System.currentTimeMillis(),
             approvedAmount = 0.0,
             approvedDate = 0L,

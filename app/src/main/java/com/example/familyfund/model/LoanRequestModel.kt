@@ -6,6 +6,8 @@ data class LoanRequestModel(
     val memberName:String,
     val amount:Double,
     val monthlyInstallment:Double,
+    val returnDate:Long,
+    val memberNote: String,
     val status:String,
     val requestedDate:Long,
     val approvedAmount:Double,
