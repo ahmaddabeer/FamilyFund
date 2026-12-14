@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +50,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -65,6 +68,7 @@ import com.example.familyfund.presentation.member.uistate.MemberLoanScreenUiStat
 import com.example.familyfund.presentation.member.viewmodel.MemberViewModel
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 import java.util.logging.SimpleFormatter
 
@@ -77,9 +81,14 @@ private val LoanCompletedColor = Color(0xFF2E7D32)
 fun MemberLoanScreen(controller: NavController) {
 
     val context = LocalContext.current
-    val viewmodel: MemberViewModel = viewModel()
+    val viewmodel: MemberViewModel = hiltViewModel()
     val membeLoanUiState by viewmodel.memberLoanScreenUiState.collectAsStateWithLifecycle()
 
+
+
+    var showConfirmationDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
     val userPreferences = remember { UserPreferences(context.applicationContext) }
     val member by userPreferences.userSession.collectAsStateWithLifecycle(initialValue = null)
 
@@ -130,6 +139,10 @@ fun MemberLoanScreen(controller: NavController) {
 
     ) { innerPadding ->
 
+
+
+
+
        when(val state = membeLoanUiState ){
 
 
@@ -143,6 +156,125 @@ fun MemberLoanScreen(controller: NavController) {
                val totalComplete = state.allPaymentRecord.filter { it.status == "Complete" }.count()
                val totalAmount = totalComplete*250
                val totalMember = state.allmember.filter { it.isActive }.count()
+
+
+               if (showConfirmationDialog) {
+
+                   AlertDialog(
+                       onDismissRequest = {
+                           showConfirmationDialog = false
+                       },
+
+                       title = {
+                           Text(
+                               text = "Confirm Loan Request",
+                               fontFamily = BoldFont,
+                               color = HeadingColor
+                           )
+                       },
+
+                       text = {
+                           Column(
+                               verticalArrangement = Arrangement.spacedBy(12.dp)
+                           ) {
+
+                               Text(
+                                   text = "Please review your loan details before submitting.",
+                                   color = SecondaryTextColor,
+                                   style = MaterialTheme.typography.bodySmall
+                               )
+
+                               HorizontalDivider()
+
+                               LoanConfirmationRow(
+                                   label = "Loan Amount",
+                                   value = "₹ ${amount.toLongOrNull() ?: 0}"
+                               )
+
+                               LoanConfirmationRow(
+                                   label = "Monthly Installment",
+                                   value = "₹ ${monthlyinstrallement.toLongOrNull() ?: 0}"
+                               )
+
+                               LoanConfirmationRow(
+                                   label = "Return Date",
+                                   value = "${returnDate.take(2)}/${returnDate.drop(2).take(2)}/${returnDate.takeLast(4)}"
+                               )
+
+                               if (note.isNotBlank()) {
+                                   LoanConfirmationRow(
+                                       label = "Your Note",
+                                       value = note
+                                   )
+                               }
+
+                               HorizontalDivider()
+
+                               Text(
+                                   text = "Your request will be sent to the administrator for approval.",
+                                   color = SecondaryTextColor,
+                                   style = MaterialTheme.typography.bodySmall
+                               )
+                           }
+                       },
+
+                       confirmButton = {
+                           TextButton(
+                               onClick = {
+
+                                   val memberName = state.allmember.find {
+                                       it.memberId == id
+                                   }?.name.orEmpty()
+
+                                   val dateInLong = SimpleDateFormat(
+                                       "ddMMyyyy",
+                                       Locale.US
+                                   ).parse(returnDate)?.time ?: 0L
+
+                                   viewmodel.loanRequest(
+                                       id.toString(),
+                                       memberName,
+                                       amount.toDouble(),
+                                       monthlyinstrallement.toDouble(),
+                                       dateInLong,
+                                       note
+                                   )
+
+                                   showConfirmationDialog = false
+
+                                   amount = ""
+                                   monthlyinstrallement = ""
+                                   returnDate = ""
+                                   note = ""
+
+                                   showToast("Loan request submitted")
+                               }
+                           ) {
+                               Text(
+                                   "Confirm",
+                                   color = PrimaryColor,
+                                   fontFamily = BoldFont
+                               )
+                           }
+                       },
+
+                       dismissButton = {
+                           TextButton(
+                               onClick = {
+                                   showConfirmationDialog = false
+                               }
+                           ) {
+                               Text(
+                                   "Cancel",
+                                   color = SecondaryTextColor
+                               )
+                           }
+                       },
+
+                       containerColor = Color.White,
+                       shape = RoundedCornerShape(20.dp)
+                   )
+               }
 
                LazyColumn(
                    modifier = Modifier
@@ -386,35 +518,18 @@ fun MemberLoanScreen(controller: NavController) {
                    item {
                        Button(
                            onClick = {
-                               when {
-                                   amount.isBlank() || amount.toLongOrNull() == 0L  ->
-                                       showToast("Please enter loan amount")
 
-                                   monthlyinstrallement.length > 10 ->
-                                       showToast("Please enter a valid monthly installment")
+                               val error = validateLoanForm(
+                                   amount = amount,
+                                   installment = monthlyinstrallement,
+                                   returnDate = returnDate,
+                                   availableBalance = totalAmount.toLong()
+                               )
 
-                                   returnDate.length < 8 ->
-                                       showToast("Please enter a valid return date")
-
-                                   amount.length > totalAmount ->{
-
-                                       showToast("Insufficient Balance")
-                                   }
-
-                                   else -> {
-
-                                       val membername = state.allmember.find { it.memberId == id }
-                                       val dateinlong = SimpleDateFormat("ddMMyyyy", Locale.US).parse(returnDate)?.time ?: 0L
-
-
-                                       viewmodel.loanRequest(id.toString(),"${membername?.name}",amount.toDouble(),monthlyinstrallement.toDouble(),dateinlong,note)
-
-                                       showToast("Loan request submitted")
-                                       amount = ""
-                                       monthlyinstrallement = ""
-                                       returnDate = ""
-                                       note = ""
-                                   }
+                               if (error != null) {
+                                   showToast(error)
+                               } else {
+                                   showConfirmationDialog = true
                                }
                            },
                            modifier = Modifier
@@ -604,4 +719,85 @@ class IndianCurrencyVisualTransformation : VisualTransformation {
 
         return TransformedText(AnnotatedString(formatted), offsetMapping)
     }
+}
+
+
+@Composable
+private fun LoanConfirmationRow(
+    label: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            color = SecondaryTextColor,
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Text(
+            text = value,
+            color = HeadingColor,
+            fontFamily = BoldFont,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
+
+
+private fun validateLoanForm(
+    amount: String,
+    installment: String,
+    returnDate: String,
+    availableBalance: Long
+): String? {
+
+    val loanAmount = amount.toLongOrNull()
+        ?: return "Please enter a valid loan amount"
+
+    val monthlyInstallment = installment.toLongOrNull()
+        ?: return "Please enter a valid monthly installment"
+
+    if (loanAmount <= 0) {
+        return "Loan amount must be greater than zero"
+    }
+
+    if (loanAmount > availableBalance) {
+        return "Insufficient available balance"
+    }
+
+    if (monthlyInstallment <= 0) {
+        return "Monthly installment must be greater than zero"
+    }
+
+    if (monthlyInstallment > loanAmount) {
+        return "Installment cannot be greater than loan amount"
+    }
+
+    if (returnDate.length != 8) {
+        return "Enter date in DD/MM/YYYY format"
+    }
+
+    val dateFormat = SimpleDateFormat("ddMMyyyy", Locale.US).apply {
+        isLenient = false
+    }
+
+    val enteredDate = runCatching {
+        dateFormat.parse(returnDate)
+    }.getOrNull() ?: return "Invalid date. Please check day, month and year"
+
+    val today = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.time
+
+    if (enteredDate.before(today)) {
+        return "Return date cannot be in the past"
+    }
+    return null
 }

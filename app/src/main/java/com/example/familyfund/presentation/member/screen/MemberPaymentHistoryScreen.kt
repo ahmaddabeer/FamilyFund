@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -40,7 +41,7 @@ fun MemberPaymentHistoryScreen(controller: NavController) {
     val user by userpreference.userSession.collectAsStateWithLifecycle(initialValue = null)
     val id = user?.id
 
-    val viewmodel: MemberViewModel = viewModel()
+    val viewmodel: MemberViewModel = hiltViewModel()
     val paymentHistoryUiState by viewmodel.memberPaymentHistoryUiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(id) {

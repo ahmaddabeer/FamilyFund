@@ -9,24 +9,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.familyfund.data.repository.LoanRequestRepository
 import com.example.familyfund.model.PaymentRequestModel
 import com.example.familyfund.model.MemberModel
 import com.example.familyfund.data.repository.MemberRepository
 import com.example.familyfund.data.repository.PaymentRepository
 import com.example.familyfund.presentation.admin.AdminHomeScreenUiState
 import com.example.familyfund.presentation.admin.uistate.AdminMemberScreenUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import jakarta.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 import java.time.ZoneId
 
+@HiltViewModel
 @RequiresApi(Build.VERSION_CODES.O)
-class AdminViewModel : ViewModel() {
+class AdminViewModel @Inject constructor(val memberRepo: MemberRepository,val paymentRepo: PaymentRepository,val loanRepo: LoanRequestRepository): ViewModel() {
 
 
-    private val memberRepo = MemberRepository()
-    private val paymentRepo = PaymentRepository()
 
 
     var availableMonths by mutableStateOf<List<String>>(emptyList())

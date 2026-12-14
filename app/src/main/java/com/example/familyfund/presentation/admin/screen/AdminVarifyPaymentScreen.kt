@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.familyfund.model.PaymentRequestModel
@@ -87,7 +88,7 @@ fun AdminVarifyPaymentScreen(controller: NavController) {
     var message by remember { mutableStateOf("Payment Not Received.") }
 
 
-    val viewmodel: AdminViewModel = viewModel()
+    val viewmodel: AdminViewModel = hiltViewModel()
     val paymentrequestList = viewmodel.paymentList
 
     // Screen khulte hi ek baar load (list ko key banane se baar-baar reload ho sakta tha)

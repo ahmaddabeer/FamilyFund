@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -85,14 +86,14 @@ fun MemberHomeScreen(controller: NavController) {
     val id = user?.id
     val name = user?.name
 
-    val viewmodel: MemberViewModel = viewModel()
+    val viewmodel: MemberViewModel = hiltViewModel()
     val memberUiState by viewmodel.memberHomeUiState.collectAsStateWithLifecycle()
 
     val currentMonth = YearMonth.now()
     val monthLabel = currentMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
 
     LaunchedEffect(id) {
-        if (id != null) viewmodel.getMemberDetails(id.toString())
+        if (id != null) viewmodel.getMemberDetails(id)
     }
 
     when (val state = memberUiState) {
@@ -107,7 +108,9 @@ fun MemberHomeScreen(controller: NavController) {
             }
             val totalAmount = state.allPaymentList.count { it.status == STATUS_COMPLETE } * MONTHLY_AMOUNT
 
-            val myPayment = state.paymentList.find { it.memberId == id }
+            val myPayment = state.paymentList
+                .filter { it.memberId == id }
+                .maxByOrNull { it.createdAt ?: 0L }
 
             // Sirf is mahine ka status maane. Purane mahine ka ya reject hua status = dobara pay kar sakta hai.
             val paymentMonth = myPayment?.createdAt?.let {
@@ -119,18 +122,7 @@ fun MemberHomeScreen(controller: NavController) {
 
             Scaffold(
                 containerColor = BackgroundColor,
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                "FamilyFund",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontFamily = BoldFont,
-                                color = HeadingColor
-                            )
-                        }
-                    )
-                },
+
                 bottomBar = { MemberBottomNavigationBar(controller) }
             ) { innerPadding ->
 
@@ -163,7 +155,10 @@ fun MemberHomeScreen(controller: NavController) {
                         MyPaymentCard(
                             status = myStatus,
                             canPayNow = canPayNow,
-                            onPayClick = { showNotificationDialog.value = true }
+                            onPayClick = {
+                                viewmodel.resetMemberPushState()
+                                showNotificationDialog.value = true
+                            }
                         )
                     }
 
@@ -248,15 +243,17 @@ fun MemberHomeScreen(controller: NavController) {
 
             if (showNotificationDialog.value) {
                 MemberNotifyPushScreen(
-                    {
+                    onDismissRequest = {
                         showNotificationDialog.value = false
-                        // Dialog band hone par status fresh le lo
-                        id?.let { viewmodel.getMemberDetails(it.toString()) }
+                        viewmodel.resetMemberPushState()
+
+                        id?.let {
+                            viewmodel.getMemberDetails(it.toString())
+                        }
                     },
-                    name.orEmpty(),
-                    id.toString(),
-                    context,
-                    viewmodel
+                    name = name.orEmpty(),
+                    id = id.toString(),
+                    viewmodel = viewmodel
                 )
             }
         }
@@ -305,7 +302,7 @@ private fun MyPaymentCard(
 
     val helperText = when {
         status == STATUS_COMPLETE -> "Thank you! Your payment for this month is done."
-        status == STATUS_VERIFYING -> "We are checking your payment. Please wait."
+        status == STATUS_VERIFYING -> "We are checking your payment."
         isRejected -> "Your payment was rejected. Please pay again."
         else -> "Your payment for this month is pending."
     }

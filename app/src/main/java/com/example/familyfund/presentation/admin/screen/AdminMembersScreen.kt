@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -84,7 +85,7 @@ private val filters = listOf(FILTER_ALL, FILTER_PAID, FILTER_PENDING, FILTER_LOA
 @Composable
 fun AdminMembersScreen(controller: NavController) {
 
-    val viewmodel: AdminViewModel = viewModel()
+    val viewmodel: AdminViewModel = hiltViewModel()
     val adminMemberUiState by viewmodel.adminMemberUiState.collectAsStateWithLifecycle()
 
     // Month navigation (Paid / Pending filter ke liye)

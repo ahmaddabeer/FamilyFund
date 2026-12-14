@@ -1,14 +1,17 @@
 package com.example.familyfund
 
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.familyfund.common.ApplicationViewModel
@@ -22,12 +25,16 @@ import com.example.familyfund.presentation.auth.LoginScreen
 import com.example.familyfund.presentation.auth.LoginUIState
 import com.example.familyfund.presentation.member.navigation.MemberNavController
 import com.example.familyfund.presentation.theme.FamilyFundTheme
+import dagger.hilt.android.AndroidEntryPoint
 
 // Admin ka ID. Is ID se login hone par Admin screens khulti hain, baaki sab Member.
-private const val ADMIN_ID = "-1-FQ5dEOJBNOVi8JpFr"
+private const val ADMIN_ID = ""
 
+
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
 
         super.onCreate(savedInstanceState)
@@ -37,7 +44,7 @@ class MainActivity : ComponentActivity() {
 
             val context = LocalContext.current
 
-            val viewmodel: ApplicationViewModel = viewModel()
+            val viewmodel: ApplicationViewModel = hiltViewModel()
             val loginUIState by viewmodel.loginuistate.collectAsStateWithLifecycle()
 
             val userPreferences = remember { UserPreferences(context.applicationContext) }

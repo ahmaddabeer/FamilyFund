@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -41,7 +42,7 @@ import okhttp3.Route
 fun AdminBottomNavigationBar(controller: NavController) {
 
 
-    val viewmodel: AdminViewModel = viewModel()
+    val viewmodel: AdminViewModel = hiltViewModel()
 
     val paymentrequestList = viewmodel.paymentList
 

@@ -1,5 +1,7 @@
 package com.example.familyfund.presentation.admin.screen
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -128,6 +130,7 @@ private val Track = Color(0xFFE2E8F0)
 /* ------------------------------------------------------------------ */
 /* SCREEN                                                              */
 /* ------------------------------------------------------------------ */
+@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminLoanManagementScreen(controller: NavController) {

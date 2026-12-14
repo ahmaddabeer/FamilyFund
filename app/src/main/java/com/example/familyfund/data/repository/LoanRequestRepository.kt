@@ -1,27 +1,23 @@
 package com.example.familyfund.data.repository
 
+import com.example.familyfund.data.remote.FirebaseLoanDataSource
 import com.example.familyfund.model.LoanRequestModel
-import com.google.firebase.database.FirebaseDatabase
-import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
 
-class LoanRequestRepository {
+class LoanRequestRepository @Inject constructor(
+    private val remote: FirebaseLoanDataSource
+) {
 
+    suspend fun createLoanRequest(
+        id: String,
+        name: String,
+        amount: Double,
+        monthlyInstallment: Double,
+        returndate: Long,
+        note: String
+    ) {
 
-    private val loanRequestReference =
-        FirebaseDatabase
-            .getInstance()
-            .getReference("FamilyFund")
-            .child("loanRequest")
-
-
-
-    suspend fun createLoanRequest(id:String,name:String,amount:Double,monthlyInstallment:Double,returndate:Long,note: String){
-
-        val loanRequestReference = loanRequestReference.push()
-
-
-        val loaRequestModel = LoanRequestModel(
-
+        val loanRequestModel = LoanRequestModel(
             id,
             name,
             amount,
@@ -36,12 +32,6 @@ class LoanRequestRepository {
             rejectionReasong = ""
         )
 
-
-        loanRequestReference.setValue(loaRequestModel).await()
-
-
-
-
-
+        remote.saveLoanRequest(loanRequestModel)
     }
 }

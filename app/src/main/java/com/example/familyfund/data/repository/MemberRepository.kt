@@ -1,29 +1,19 @@
 package com.example.familyfund.data.repository
 
 import android.util.Log
+import com.example.familyfund.data.remote.FirebaseMemberDataSource
 import com.example.familyfund.model.MemberModel
-import com.google.firebase.database.DataSnapshot
-import com.google.firebase.database.DatabaseError
-import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.database.ValueEventListener
-import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
 
-class MemberRepository {
-
-
-    private val memberRef = FirebaseDatabase
-        .getInstance()
-        .getReference("FamilyFund")
-        .child("members")
-
-
+class MemberRepository @Inject constructor(
+    private val remote: FirebaseMemberDataSource
+) {
 
 
     suspend fun addMember(name: String, phone: String): String {
 
-        val memberRef = memberRef.push()
 
-        val memberId = memberRef.key
+        val memberId = remote.newId()
             ?: throw Exception("Member Id not generated")
 
 
@@ -40,7 +30,7 @@ class MemberRepository {
 
         )
 
-        memberRef.setValue(memberModel).await()
+        remote.saveMember(memberModel)
 
         return memberId
     }
@@ -50,10 +40,7 @@ class MemberRepository {
 
         return try {
 
-            memberRef
-                .child(memberId)
-                .removeValue()
-                .await()
+            remote.deleteMember(memberId)
             true
         } catch (e: Exception) {
 
@@ -65,23 +52,7 @@ class MemberRepository {
 
     }
 
-    suspend fun getMemberById(uid: String): MemberModel? {
-
-        val snapshot = memberRef.child(uid).get().await()
-
-        return if (snapshot.exists()) {
-
-            snapshot.getValue(MemberModel::class.java)
-
-        } else {
-
-            null
-        }
-    }
-
-
-
-
+    suspend fun getMemberById(uid: String): MemberModel? = remote.getMember(uid)
 
 
     fun getMembers(
@@ -90,39 +61,25 @@ class MemberRepository {
         onError: (Exception) -> Unit
     ) {
 
-        memberRef.addValueEventListener(object : ValueEventListener {
-
-            override fun onDataChange(snapshot: DataSnapshot) {
-
-                val memberModels = snapshot.children.mapNotNull {
-
-                    it.getValue(MemberModel::class.java)
-                }
-
-                onResult(memberModels)
-            }
-
-            override fun onCancelled(error: DatabaseError) {
-
-                onError(error.toException())
-            }
-
-        })
+        remote.observeMembers(onResult, onError)
     }
 
 
-    fun updateMember(id: String, name: String, phone: String,email:String) {
+    fun updateMember(id: String, name: String, phone: String, email: String) {
 
-        memberRef
-            .child(id)
-            .updateChildren(
-                mapOf(
-                    "name" to name,
-                    "phone" to phone,
-                    "email" to email,
-                    "updatedAt" to System.currentTimeMillis()
-                )
+        remote.updateMember(
+            id,
+            mapOf(
+                "name" to name,
+                "phone" to phone,
+                "email" to email,
+                "updatedAt" to System.currentTimeMillis()
             )
+
+
+        )
+
+
     }
 
 

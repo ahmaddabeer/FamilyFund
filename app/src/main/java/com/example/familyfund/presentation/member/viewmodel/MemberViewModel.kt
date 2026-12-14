@@ -13,10 +13,12 @@ import com.example.familyfund.presentation.member.uistate.MemberLoanScreenUiStat
 import com.example.familyfund.presentation.member.uistate.MemberNotifyPushUiState
 import com.example.familyfund.presentation.member.uistate.MemberPaymentHistoryUiState
 import com.example.familyfund.presentation.member.uistate.MemberProfileUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * Member side ki saari screens ka ViewModel.
@@ -27,16 +29,18 @@ import kotlinx.coroutines.launch
  *  3. Payment Request -> MemberNotifyPushScreen (Pay Now dialog)
  *  4. Payment History -> MemberPaymentHistory
  */
-class MemberViewModel : ViewModel() {
+@HiltViewModel
+class MemberViewModel @Inject constructor(
+
+    private val memberRepository: MemberRepository,
+    private val paymentRepository: PaymentRepository,
+    private val loanRequestRepository: LoanRequestRepository
+):ViewModel(){
 
     // ---------------------------------------------------------------------
     // Repositories
     // ---------------------------------------------------------------------
 
-    private val paymentRepository = PaymentRepository()
-    private val memberRepository = MemberRepository()
-
-    private val loanRequestRepository = LoanRequestRepository()
 
 
     // ---------------------------------------------------------------------
@@ -160,7 +164,6 @@ class MemberViewModel : ViewModel() {
     @RequiresApi(Build.VERSION_CODES.O)
     fun submitPaymentRequest(request: PaymentRequestModel) {
 
-        _memberPushUiState.value = MemberNotifyPushUiState.Idel
 
         viewModelScope.launch {
 
@@ -308,6 +311,12 @@ class MemberViewModel : ViewModel() {
 
             }
         }
+    }
+
+
+
+    fun resetMemberPushState() {
+        _memberPushUiState.value = MemberNotifyPushUiState.Idel
     }
 
     fun loanRequest(id:String,name:String,amount:Double,monthlyInstrallement: Double,returnDate:Long,additionNote:String){

@@ -1,6 +1,6 @@
+
 package com.example.familyfund.presentation.member.screen
 
-import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
@@ -23,89 +23,71 @@ import com.example.familyfund.presentation.admin.screen.SurfaceColor
 import com.example.familyfund.presentation.member.uistate.MemberNotifyPushUiState
 import com.example.familyfund.presentation.member.viewmodel.MemberViewModel
 
-
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun MemberNotifyPushScreen(
-
-    onDismissRequest:()->Unit,
-    name:String,
-    id:String,
-    context: Context,
+    onDismissRequest: () -> Unit,
+    name: String,
+    id: String,
     viewmodel: MemberViewModel
-
-
 ) {
 
+    val memberPushUiState =
+        viewmodel.memberPushUiState.collectAsStateWithLifecycle()
 
-    val request = PaymentRequestModel(
-        id,
-        name,
-        amount = 250,
-        status = "Verification in progress.",
-        message = "Confirm my payment",
-        createdAt = System.currentTimeMillis()
-    )
+    when (val state = memberPushUiState.value) {
 
-
-
-    val memberPushUiState = viewmodel.memberPushUiState.collectAsStateWithLifecycle()
-
-
-
-    when(val state = memberPushUiState.value){
-
-        is MemberNotifyPushUiState.Idel->{
+        is MemberNotifyPushUiState.Idel -> {
 
             AlertDialog(
+                onDismissRequest = onDismissRequest,
 
-                onDismissRequest = { onDismissRequest() },
+                title = {
+                    Text("Notify to Admin")
+                },
+
+                text = {
+                    TextField(
+                        value = name,
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true
+                    )
+                },
+
                 confirmButton = {
-
                     TextButton(
                         onClick = {
+                            val request = PaymentRequestModel(
+                                memberId = id,
+                                memberName = name,
+                                amount = 250,
+                                status = "Verification in progress.",
+                                message = "Confirm my payment",
+                                createdAt = System.currentTimeMillis()
+                            )
 
                             viewmodel.submitPaymentRequest(request)
-
-
-
-
-
                         },
                         colors = ButtonDefaults.buttonColors(
-
                             containerColor = PrimaryColor,
                             contentColor = SurfaceColor
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-
                         Text("Notify")
                     }
                 },
 
-                text = {
-
-                    TextField(
-                        value = name,
-                        onValueChange = {  },
-                        readOnly = true,
-                        singleLine = true
-
-
-
-                    )
-                },
-                title = {
-
-                    Text("Notify to Admin")
+                dismissButton = {
+                    TextButton(onClick = onDismissRequest) {
+                        Text("Cancel")
+                    }
                 }
             )
-
         }
 
-
-        is MemberNotifyPushUiState.Loading->{
+        is MemberNotifyPushUiState.Loading -> {
 
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -113,99 +95,48 @@ fun MemberNotifyPushScreen(
             ) {
                 CircularProgressIndicator()
             }
-
-
-
         }
 
-        is MemberNotifyPushUiState.Success->{
+        is MemberNotifyPushUiState.Success -> {
 
             AlertDialog(
-
-                onDismissRequest = { onDismissRequest() },
-                confirmButton = {
-
-                    TextButton(
-                        onClick = {
-
-
-                            onDismissRequest()
-
-
-
-
-                        },
-                        colors = ButtonDefaults.buttonColors(
-
-                            containerColor = PrimaryColor,
-                            contentColor = SurfaceColor
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-
-                        Text("oky")
-                    }
-                },
-
-
+                onDismissRequest = onDismissRequest,
 
                 title = {
-
-                    Text("Request sent to Admin. ")
+                    Text("Request sent to Admin")
                 },
+
                 text = {
-
                     Text("Status will be updated within 48 hours.")
-                }
-
-
-            )
-
-
-
-
-
-        }
-
-        is MemberNotifyPushUiState.Error->{
-
-            AlertDialog(
-
-                onDismissRequest = { onDismissRequest() },
-                confirmButton = {
-
-                    TextButton(
-                        onClick = {
-
-
-                            onDismissRequest()
-
-
-
-
-                        },
-                        colors = ButtonDefaults.buttonColors(
-
-                            containerColor = PrimaryColor,
-                            contentColor = SurfaceColor
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-
-                        Text("oky")
-                    }
                 },
 
-
-                title = {
-
-                    Text("Somthing wrong Restart your net or aap ")
+                confirmButton = {
+                    TextButton(onClick = onDismissRequest) {
+                        Text("Okay")
+                    }
                 }
             )
+        }
 
+        is MemberNotifyPushUiState.Error -> {
+
+            AlertDialog(
+                onDismissRequest = onDismissRequest,
+
+                title = {
+                    Text("Something went wrong")
+                },
+
+                text = {
+                    Text("Please check your internet connection and try again.")
+                },
+
+                confirmButton = {
+                    TextButton(onClick = onDismissRequest) {
+                        Text("Okay")
+                    }
+                }
+            )
         }
     }
-
-    }
-
-
+}

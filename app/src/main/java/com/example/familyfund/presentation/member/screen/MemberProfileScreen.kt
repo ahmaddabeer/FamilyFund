@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -74,7 +75,7 @@ fun MemberProfileScreen(controller: NavController) {
 
 
 
-    val viewmodel: MemberViewModel = viewModel()
+    val viewmodel: MemberViewModel =hiltViewModel()
 
     LaunchedEffect(id) {
         viewmodel.getProfileMemberDetails(id.toString())

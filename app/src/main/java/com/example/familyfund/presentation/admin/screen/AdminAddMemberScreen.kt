@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.familyfund.presentation.admin.viewmodel.AdminViewModel
 import dev.seyfarth.tablericons.TablerIcons
@@ -51,7 +52,7 @@ fun AdminAddMemberScreen(
 ) {
 
     val context = LocalContext.current
-    val viewmodel: AdminViewModel = viewModel()
+    val viewmodel: AdminViewModel = hiltViewModel()
 
     // Dono fields ka error alag-alag
     var nameError by remember { mutableStateOf(false) }

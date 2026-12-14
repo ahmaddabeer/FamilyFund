@@ -1,20 +1,26 @@
 package com.example.familyfund.common
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.familyfund.data.repository.MemberRepository
 import com.example.familyfund.presentation.auth.LoginUIState
+import com.example.familyfund.presentation.member.viewmodel.MemberViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
+@HiltViewModel
+class ApplicationViewModel @Inject constructor(application: Application,val repository: MemberRepository): AndroidViewModel(application) {
 
-class ApplicationViewModel : ViewModel() {
 
 
-    val repository = MemberRepository()
 
 
     private val _loginuistate = MutableStateFlow<LoginUIState>(LoginUIState.Idle)

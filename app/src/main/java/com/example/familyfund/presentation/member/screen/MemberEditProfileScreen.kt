@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.familyfund.presentation.admin.screen.BoldFont
 import com.example.familyfund.presentation.admin.screen.HeadingColor
@@ -55,7 +56,7 @@ fun MemberEditProfileDialog(
     val phoneError = phone.length != 10
     val hasChanges = name.trim() != initialName || phone != initialPhone || email != initialEmail
 
-    val viewModel: MemberViewModel = viewModel()
+    val viewModel: MemberViewModel = hiltViewModel()
 
 
     Dialog(onDismissRequest = onDismiss) {

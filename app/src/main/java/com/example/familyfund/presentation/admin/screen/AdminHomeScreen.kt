@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -103,7 +104,7 @@ private const val STATUS_VERIFYING = "Verification in progress."
 @Composable
 fun AdminHomeScreen(controller: NavHostController) {
 
-    val viewModel: AdminViewModel = viewModel()
+    val viewModel: AdminViewModel = hiltViewModel()
     val adminHomeScreenUiState by viewModel.adminHomeScreenUiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
